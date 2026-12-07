@@ -1,6 +1,7 @@
 /* "Glass" look (November 2026): dark frosted panels over a soft dusk backdrop, lime accent,
    a sliding pill menu on top and a floating icon rail on the left. Applies to every page that
-   renders a `.glass` shell (admin and client workspace). Loaded after the other stylesheets. */
+   renders a `.glass` shell (admin, client workspace and the /caller call desk). Loaded after the
+   other stylesheets. */
 
 /* ---------- Colours (dark is the default look) ---------- */
 :root:has(.glass) {
@@ -1958,6 +1959,826 @@ body.g-dragging * {
 }
 .glass .auth-topline .text-button {
   color: var(--accent);
+}
+
+/* ---------- Call desk (/caller): the same frame as admin, cards built for calling ---------- */
+.glass.caller-desk .caller-content {
+  display: grid;
+  gap: 18px;
+}
+.glass.caller-desk .caller-content > .adm-head {
+  margin-bottom: 8px;
+}
+.glass.caller-desk .caller-content .adm-stats,
+.glass.caller-desk .caller-content .adm-panel,
+.glass.caller-desk .caller-content .admin-tabs {
+  margin: 0;
+}
+.glass.caller-desk .caller-content .alert {
+  margin: 0;
+}
+.glass.caller-desk .g-workspace select:not([multiple]):not([size]) {
+  padding-right: 20px;
+  background-position: right 0 center;
+  background-size: 14px 14px;
+}
+
+/* Panel bodies sit on the same 22px inset as the panel heading. */
+.glass.caller-desk .adm-panel > :not(.adm-panel-head):not(.table-scroll) {
+  margin: 0 22px 16px;
+}
+.glass.caller-desk .adm-panel > :last-child:not(.adm-panel-head):not(.table-scroll) {
+  margin-bottom: 22px;
+}
+.glass.caller-desk .adm-panel > .empty-state {
+  min-height: 0;
+  padding: 26px 0 8px;
+}
+.glass.caller-desk .adm-panel-head p {
+  display: block;
+  max-width: 760px;
+  line-height: 1.55;
+}
+.glass.caller-desk .caller-panel-note {
+  margin: 0;
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.glass.caller-desk .caller-panel-note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Buttons on the desk are pills, like the admin's head actions. */
+.glass.caller-desk .caller-content .caller-actions button,
+.glass.caller-desk .caller-content .caller-actions .button,
+.glass.caller-desk .caller-outcomes button,
+.glass.caller-desk .adm-head-actions > button,
+.glass.caller-desk .caller-callbacks li button,
+.glass.caller-desk .caller-calls td button,
+.glass.caller-desk .empty-state button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+.glass.caller-desk .caller-content .caller-actions button:not(:disabled):hover,
+.glass.caller-desk .caller-content .caller-actions .button:hover,
+.glass.caller-desk .caller-outcomes button:not(:disabled):hover,
+.glass.caller-desk .adm-head-actions > button:hover,
+.glass.caller-desk .caller-callbacks li button:not(:disabled):hover,
+.glass.caller-desk .caller-calls td button:not(:disabled):hover,
+.glass.caller-desk .empty-state button:not(:disabled):hover {
+  border-color: var(--line-strong);
+  background: var(--g-hover);
+  color: var(--ink-strong);
+}
+.glass.caller-desk .caller-content .caller-actions .primary,
+.glass.caller-desk .caller-outcomes .primary,
+.glass.caller-desk .adm-head-actions > .primary,
+.glass.caller-desk .empty-state .primary {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: var(--on-cta);
+  font-weight: 600;
+}
+.glass.caller-desk .caller-content .caller-actions .primary:not(:disabled):hover,
+.glass.caller-desk .caller-outcomes .primary:not(:disabled):hover,
+.glass.caller-desk .adm-head-actions > .primary:hover,
+.glass.caller-desk .empty-state .primary:not(:disabled):hover {
+  border-color: var(--cta-hover);
+  background: var(--cta-hover);
+  color: var(--on-cta);
+  transform: translateY(-1px);
+}
+.glass.caller-desk .caller-callbacks li button,
+.glass.caller-desk .caller-calls td button {
+  min-height: 34px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+.glass.caller-desk .adm-panel-actions .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* Inputs */
+.glass.caller-desk .caller-content :where(input:not([type="checkbox"]):not([type="radio"]), textarea) {
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  color: var(--ink-strong);
+  font-size: 13.5px;
+}
+.glass.caller-desk .caller-content :where(input, textarea):focus {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  outline: none;
+}
+
+/* ---- My day ---- */
+.glass.caller-desk .caller-day-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.glass.caller-desk .caller-day-main,
+.glass.caller-desk .caller-day-side {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.glass.caller-desk .caller-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.glass.caller-desk .caller-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .caller-steps li > b {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.glass.caller-desk .caller-steps h3 {
+  margin: 4px 0 6px;
+  color: var(--ink-strong);
+  font: 500 14px/1.3 var(--display);
+}
+.glass.caller-desk .caller-steps p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.glass.caller-desk .caller-steps p b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Targets */
+.glass.caller-desk .caller-target-grid {
+  display: grid;
+  gap: 18px;
+}
+.glass.caller-desk .caller-target-grid > div {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .caller-target-grid span:first-child {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.glass.caller-desk .caller-target-grid strong {
+  color: var(--ink-strong);
+  font: 500 28px/1 var(--display);
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .caller-target-grid strong small {
+  color: var(--subtle);
+  font-size: 14px;
+  letter-spacing: 0;
+}
+.glass.caller-desk .caller-progress {
+  display: block;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.16);
+}
+.glass.caller-desk .caller-progress > i {
+  display: block;
+  height: 100%;
+  min-width: 7px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3a78c2, #7db1e3);
+  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Callbacks */
+.glass.caller-desk .caller-callbacks ul {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.glass.caller-desk .caller-callbacks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .caller-callbacks li.is-due {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+}
+.glass.caller-desk .caller-callbacks li > div {
+  min-width: 0;
+}
+.glass.caller-desk .caller-callbacks b {
+  display: block;
+  overflow: hidden;
+  color: var(--ink-strong);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.glass.caller-desk .caller-callbacks p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.glass.caller-desk .caller-callbacks li.is-due p {
+  color: var(--warning);
+}
+
+/* ---- Prospect cards ---- */
+.glass.caller-desk .caller-prospect-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+}
+.glass.caller-desk .caller-prospect-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s;
+  animation: g-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.glass.caller-desk .caller-prospect-grid > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.glass.caller-desk .caller-prospect-grid > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.glass.caller-desk .caller-prospect-grid > :nth-child(4) {
+  animation-delay: 120ms;
+}
+.glass.caller-desk .caller-prospect-grid > :nth-child(n + 5) {
+  animation-delay: 160ms;
+}
+.glass.caller-desk .caller-prospect-grid > .caller-prospect-card:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-2px);
+}
+.glass.caller-desk .caller-prospect-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.glass.caller-desk .caller-prospect-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.glass.caller-desk .caller-prospect-heading > .status {
+  flex-shrink: 0;
+}
+.glass.caller-desk .caller-business-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--accent-line);
+  border-radius: 15px;
+  background: linear-gradient(150deg, rgba(90, 154, 214, 0.32), rgba(90, 154, 214, 0.08));
+  color: var(--ink-strong);
+  font: 500 19px/1 var(--display);
+}
+.glass.caller-desk .caller-prospect-kicker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--subtle);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.glass.caller-desk .caller-up-next {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+}
+.glass.caller-desk .caller-prospect-heading h3 {
+  margin: 0 0 6px;
+  color: var(--ink-strong);
+  font: 500 19px/1.2 var(--display);
+  letter-spacing: -0.3px;
+  overflow-wrap: anywhere;
+}
+.glass.caller-desk .caller-prospect-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.glass.caller-desk .caller-prospect-contact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 18px 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  color: var(--accent);
+}
+.glass.caller-desk .caller-prospect-contact b {
+  color: var(--ink-strong);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .caller-prospect-contact span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.glass.caller-desk .caller-followup {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+.glass.caller-desk .caller-followup.is-due {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.glass.caller-desk .caller-prospect-card > .caller-actions {
+  margin-top: auto;
+  padding-top: 2px;
+}
+.glass.caller-desk .caller-research-details {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.glass.caller-desk .caller-research-details summary {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.glass.caller-desk .caller-research-details summary:hover {
+  color: var(--ink-strong);
+}
+.glass.caller-desk .caller-research-details small {
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+
+/* The featured "Up next" card on My day: bigger name and number, a soft blue glow. */
+.glass.caller-desk .caller-prospect-card.is-featured {
+  padding: 28px;
+  border-radius: 28px;
+  background-color: var(--g-glass);
+  background-image:
+    radial-gradient(90% 120% at 100% 0%, rgba(90, 154, 214, 0.2), transparent 60%),
+    radial-gradient(70% 90% at 0% 100%, rgba(150, 84, 44, 0.12), transparent 65%);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--accent-line);
+}
+.glass.caller-desk .is-featured .caller-business-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  font-size: 24px;
+}
+.glass.caller-desk .is-featured .caller-prospect-heading h3 {
+  margin-bottom: 8px;
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.9px;
+}
+.glass.caller-desk .is-featured .caller-prospect-contact {
+  margin: 24px 0 16px;
+  padding: 16px 18px;
+  border-radius: 18px;
+}
+.glass.caller-desk .is-featured .caller-prospect-contact b {
+  font: 500 26px/1 var(--display);
+  letter-spacing: 0.3px;
+}
+.glass.caller-desk .is-featured .caller-actions .primary {
+  min-height: 46px;
+  padding: 0 22px;
+  font-size: 14px;
+  box-shadow: 0 12px 30px -12px rgba(58, 120, 194, 0.8);
+}
+.glass.caller-desk .is-featured .caller-actions button:not(.primary) {
+  min-height: 46px;
+}
+
+/* ---- Find leads ---- */
+.glass.caller-desk .caller-research-toolbar {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(150px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+.glass.caller-desk .caller-research-toolbar label {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.glass.caller-desk .caller-research-toolbar > button {
+  min-height: 44px;
+  padding: 0 20px;
+}
+.glass.caller-desk .caller-research-status {
+  margin: 0;
+}
+.glass.caller-desk .caller-status-dot {
+  animation: caller-pulse 1.6s ease-in-out infinite;
+}
+.glass.caller-desk .caller-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.glass.caller-desk .caller-toolbar .search-field {
+  flex: 1;
+  min-width: 220px;
+  max-width: 440px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+}
+.glass.caller-desk .caller-toolbar .search-field:focus-within {
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.glass.caller-desk .caller-toolbar .search-field input,
+.glass.caller-desk .caller-toolbar .search-field input:focus {
+  width: 100%;
+  min-height: 0;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 13px;
+}
+.glass.caller-desk .caller-list-note {
+  margin: -4px 0 0;
+  color: var(--subtle);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.glass.caller-desk .caller-list-note b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- My calls ---- */
+.glass.caller-desk .caller-calls .table-scroll {
+  margin: 0 0 8px;
+}
+.glass.caller-desk .caller-calls th:first-child,
+.glass.caller-desk .caller-calls td:first-child {
+  padding-left: 22px;
+}
+.glass.caller-desk .caller-calls th:last-child,
+.glass.caller-desk .caller-calls td:last-child {
+  padding-right: 22px;
+}
+.glass.caller-desk .caller-calls td {
+  font-size: 13px;
+  vertical-align: middle;
+}
+.glass.caller-desk .caller-content .caller-actions .caller-edit {
+  width: 40px;
+  min-width: 40px;
+  padding: 0;
+}
+.glass.caller-desk .caller-calls td b {
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+.glass.caller-desk .caller-calls tr:last-child td {
+  border-bottom: 0;
+}
+
+/* ---- My meetings ---- */
+.glass.caller-desk .caller-meeting-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  list-style: none;
+}
+.glass.caller-desk .caller-meeting-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .caller-meeting-list h3 {
+  margin: 0 0 6px;
+  color: var(--ink-strong);
+  font: 500 17px/1.25 var(--display);
+}
+.glass.caller-desk .caller-meeting-list p:not(.caller-prospect-kicker) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.glass.caller-desk .caller-meeting-list .caller-prospect-kicker {
+  margin-bottom: 4px;
+}
+.glass.caller-desk .caller-date-chip {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  padding: 9px 0 8px;
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  line-height: 1;
+}
+.glass.caller-desk .caller-date-chip small {
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.glass.caller-desk .caller-date-chip b {
+  margin: 4px 0 3px;
+  color: var(--ink-strong);
+  font: 500 24px/1 var(--display);
+}
+
+/* ---- Live call ---- */
+.glass.caller-desk .caller-live-call {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 26px;
+  background-color: var(--g-glass);
+  background-image: radial-gradient(80% 140% at 0% 0%, rgba(110, 200, 130, 0.14), transparent 60%);
+  box-shadow: var(--shadow), inset 0 0 0 1px var(--success-line);
+}
+.glass.caller-desk .caller-live-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.glass.caller-desk .caller-live-heading > div:not(.caller-actions) {
+  flex: 1;
+  min-width: 200px;
+}
+.glass.caller-desk .caller-live-heading h3 {
+  margin: 4px 0;
+  color: var(--ink-strong);
+  font: 500 24px/1.2 var(--display);
+  letter-spacing: -0.5px;
+}
+.glass.caller-desk .caller-live-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.glass.caller-desk .caller-business-icon.is-live {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+  color: var(--success);
+}
+.glass.caller-desk .caller-live-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--success) !important;
+  font-size: 11px !important;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.glass.caller-desk .caller-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 0 rgba(110, 200, 130, 0.6);
+  animation: caller-ring 1.6s ease-out infinite;
+}
+.glass.caller-desk .caller-live-call > .muted {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.glass.caller-desk .caller-call-notes {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.glass.caller-desk .caller-call-notes textarea {
+  padding: 12px 14px;
+  line-height: 1.6;
+}
+.glass.caller-desk .caller-actions .caller-hang-up {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+@keyframes caller-ring {
+  70% {
+    box-shadow: 0 0 0 9px rgba(110, 200, 130, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(110, 200, 130, 0);
+  }
+}
+@keyframes caller-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Meeting booking dialog: nearly solid glass, like the other pop-ups. */
+.glass .caller-meeting {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--g-pop);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.6);
+}
+.glass .caller-meeting::backdrop {
+  background: rgba(8, 10, 13, 0.55);
+  backdrop-filter: blur(6px);
+}
+
+.glass.caller-desk .caller-callbacks li button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* One column on smaller screens: next prospect, then targets and callbacks, then the guide. */
+@media (max-width: 1180px) {
+  .glass.caller-desk .caller-day-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .glass.caller-desk .caller-day-main,
+  .glass.caller-desk .caller-day-side {
+    display: contents;
+  }
+  .glass.caller-desk .caller-how-it-works {
+    order: 2;
+  }
+}
+@media (max-width: 900px) {
+  .glass.caller-desk .caller-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glass.caller-desk .caller-meeting-list li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .glass.caller-desk .caller-meeting-list li > .status,
+  .glass.caller-desk .caller-meeting-list li > .caller-actions {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@media (max-width: 760px) {
+  .glass.caller-desk .adm-head-actions {
+    width: 100%;
+  }
+  .glass.caller-desk .adm-panel > :not(.adm-panel-head):not(.table-scroll) {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+  .glass.caller-desk .adm-panel-head {
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .glass.caller-desk .caller-prospect-card,
+  .glass.caller-desk .caller-prospect-card.is-featured {
+    padding: 18px;
+  }
+  .glass.caller-desk .is-featured .caller-prospect-heading h3 {
+    font-size: 25px;
+  }
+  .glass.caller-desk .is-featured .caller-prospect-contact b {
+    font-size: 21px;
+  }
+  .glass.caller-desk .caller-prospect-heading {
+    flex-wrap: wrap;
+  }
+  /* On phones the website badge drops under the name instead of squeezing it. */
+  .glass.caller-desk .caller-prospect-heading > div {
+    flex-basis: calc(100% - 60px);
+  }
+  .glass.caller-desk .caller-prospect-heading > .status {
+    margin-left: 60px;
+  }
+  .glass.caller-desk .is-featured .caller-prospect-heading > div {
+    flex-basis: calc(100% - 72px);
+  }
+  .glass.caller-desk .is-featured .caller-prospect-heading > .status {
+    margin-left: 72px;
+  }
+  .glass.caller-desk .caller-prospect-card .caller-actions .primary {
+    flex: 1 1 100%;
+  }
+  .glass.caller-desk .caller-toolbar .admin-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .glass.caller-desk .caller-toolbar .search-field {
+    max-width: none;
+    margin-left: 0;
+  }
+  .glass.caller-desk .caller-research-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glass.caller-desk .caller-live-call {
+    padding: 18px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass.caller-desk .caller-prospect-card,
+  .glass.caller-desk .caller-progress > i,
+  .glass.caller-desk .caller-live-dot,
+  .glass.caller-desk .caller-status-dot {
+    transition: none;
+    animation: none;
+  }
 }
 
 /* ---------- Smaller screens ---------- */
