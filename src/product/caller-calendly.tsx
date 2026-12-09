@@ -19,6 +19,7 @@ export function CallerCalendly({
   close: () => void;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
+  const recorded = useRef(new Set<string>());
   const [contact, setContact] = useState(text(lead.name, ""));
   const [email, setEmail] = useState(text(lead.email, ""));
   const [agreed, setAgreed] = useState(false);
@@ -34,19 +35,33 @@ export function CallerCalendly({
       if (
         event.source === frame.current?.contentWindow &&
         calendlyScheduledMessage(event.origin, event.data)
-      )
+      ) {
         setConfirmed(true);
+        // Monettic reads the booking from Calendly itself (when Calendly is connected) and
+        // credits it to this caller; the browser message only says which event to read.
+        const eventUri = String(
+          (event.data as { payload?: { event?: { uri?: unknown } } }).payload
+            ?.event?.uri || "",
+        );
+        if (!recorded.current.has(eventUri)) {
+          recorded.current.add(eventUri);
+          void act({ action: "calendly-booked", leadId: lead.id, eventUri }).catch(
+            () => undefined,
+          );
+        }
+      }
     };
     window.addEventListener("message", listener);
     return () => window.removeEventListener("message", listener);
-  }, []);
+  }, [act, lead.id]);
   if (embed)
     return (
       <div className="caller-calendly">
         {confirmed ? (
           <p className="alert" role="status">
-            <Check size={18} /> Calendly confirmed this booking. Meeting details
-            and changes are managed in Calendly.
+            <Check size={18} /> Calendly confirmed this booking. It is on your
+            Today list to confirm with the prospect; changes are managed in
+            Calendly.
           </p>
         ) : (
           <p className="muted">
@@ -72,8 +87,8 @@ export function CallerCalendly({
           referrerPolicy="strict-origin-when-cross-origin"
         />
         <p className="muted">
-          Calendly manages availability and its configured calendar invitations.
-          Bookings are not yet synced into Monettic’s meeting reports.
+          Calendly manages availability and its calendar invitations. Booked
+          calls are read into Monettic for confirmations and KPIs.
         </p>
       </div>
     );

@@ -92,6 +92,8 @@ model PlatformOrganization {
   sendingDomains        String[]                   @default([])
   /// Outreach autopilot: niches, the email, reply-to sales reps and its running state.
   outreach              Json                       @default("{}")
+  /// Agency work log for the call desk's Clients tab: what we're doing and what we've built.
+  workLog               Json                       @default("[]")
   createdAt             DateTime                   @default(now())
   updatedAt             DateTime                   @updatedAt
   workspace             Workspace                  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
@@ -167,24 +169,30 @@ model PlatformLead {
 }
 
 model PlatformProspectingConfig {
-  businessId            String               @id
-  enabled               Boolean              @default(false)
-  categories            Json                 @default("[\"Restaurants\",\"Beauty\"]")
-  cities                Json                 @default("[\"Johannesburg\",\"Pretoria\",\"Sandton\",\"Centurion\",\"Midrand\",\"Benoni\",\"Boksburg\",\"Roodepoort\"]")
-  dailyLimit            Int                  @default(30)
-  dailyCallTarget       Int                  @default(100)
-  requireMissingWebsite Boolean              @default(true)
-  maxQueue              Int                  @default(150)
-  meetingHostId         String?
-  calendlyUrl           String                       @default("")
-  notifyAdminEmail      Boolean              @default(true)
-  nextRunAt             DateTime             @default(now())
-  lastRunAt             DateTime?
-  lastStatus            String               @default("NOT_STARTED")
-  lastError             String?
-  updatedBy             String?
-  updatedAt             DateTime             @updatedAt
-  organization          PlatformOrganization @relation(fields: [businessId], references: [workspaceId], onDelete: Cascade)
+  businessId             String               @id
+  enabled                Boolean              @default(false)
+  categories             Json                 @default("[\"Restaurants\",\"Beauty\"]")
+  cities                 Json                 @default("[\"Johannesburg\",\"Pretoria\",\"Sandton\",\"Centurion\",\"Midrand\",\"Benoni\",\"Boksburg\",\"Roodepoort\"]")
+  dailyLimit             Int                  @default(30)
+  dailyCallTarget        Int                  @default(100)
+  requireMissingWebsite  Boolean              @default(true)
+  maxQueue               Int                  @default(150)
+  meetingHostId          String?
+  calendlyUrl            String               @default("")
+  notifyAdminEmail       Boolean              @default(true)
+  nextRunAt              DateTime             @default(now())
+  lastRunAt              DateTime?
+  lastStatus             String               @default("NOT_STARTED")
+  lastError              String?
+  /// Calendly personal access token (encrypted): reads the discovery calls booked in Calendly.
+  encryptedCalendlyToken String?
+  calendlySyncedAt       DateTime?
+  calendlyError          String?
+  /// Call desk KPI targets; missing values fall back to the desk defaults.
+  kpiTargets             Json                 @default("{}")
+  updatedBy              String?
+  updatedAt              DateTime             @updatedAt
+  organization           PlatformOrganization @relation(fields: [businessId], references: [workspaceId], onDelete: Cascade)
 }
 
 model PlatformProspectSearch {
@@ -299,31 +307,40 @@ model PlatformCallEvent {
 }
 
 model PlatformBooking {
-  id           String               @id @default(cuid())
-  workspaceId  String
-  leadId       String
-  callId       String?
-  bookedById   String
-  hostId       String
-  title        String
-  startAt      DateTime
-  endAt        DateTime
-  timezone     String               @default("Africa/Johannesburg")
-  location     String               @default("")
-  meetingUrl   String               @default("")
-  notes        String               @default("")
-  status       String               @default("SCHEDULED")
-  version      Int                  @default(0)
-  requestId    String
-  requestHash  String
-  createdAt    DateTime             @default(now())
-  updatedAt    DateTime             @updatedAt
-  organization PlatformOrganization @relation(fields: [workspaceId], references: [workspaceId], onDelete: Cascade)
-  lead         PlatformLead         @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: Cascade)
-  call         PlatformCall?        @relation(fields: [workspaceId, callId], references: [workspaceId, id], onDelete: NoAction)
+  id            String               @id @default(cuid())
+  workspaceId   String
+  leadId        String
+  callId        String?
+  bookedById    String
+  hostId        String
+  title         String
+  startAt       DateTime
+  endAt         DateTime
+  timezone      String               @default("Africa/Johannesburg")
+  location      String               @default("")
+  meetingUrl    String               @default("")
+  notes         String               @default("")
+  status        String               @default("SCHEDULED")
+  /// MONETTIC (booked on the desk) or CALENDLY (read from the connected Calendly account).
+  source        String               @default("MONETTIC")
+  /// The Calendly scheduled-event URI of a Calendly booking.
+  externalId    String?
+  confirmedAt   DateTime?
+  confirmedById String?
+  /// Recorded with a held meeting: whether it counts as billable.
+  billable      Boolean?
+  version       Int                  @default(0)
+  requestId     String
+  requestHash   String
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  organization  PlatformOrganization @relation(fields: [workspaceId], references: [workspaceId], onDelete: Cascade)
+  lead          PlatformLead         @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: Cascade)
+  call          PlatformCall?        @relation(fields: [workspaceId, callId], references: [workspaceId, id], onDelete: NoAction)
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, requestId])
+  @@unique([workspaceId, externalId])
   @@index([hostId, startAt, endAt])
   @@index([workspaceId, bookedById, startAt])
 }

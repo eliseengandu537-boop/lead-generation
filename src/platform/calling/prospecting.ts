@@ -16,6 +16,8 @@ import {
 import { fetchWebsiteProspects, type ProspectCandidate } from "./overture";
 import { phoneNumber } from "./rules";
 import { normalizedCalendlyPage } from "./calendly-options";
+import { verifyCalendlyToken } from "./calendly-sync";
+import { encrypt } from "@/lib/security";
 
 export const calendlySchedulingUrl = z.string().transform((value, context) => {
   const page = normalizedCalendlyPage(value);
@@ -70,6 +72,8 @@ export const prospectConfiguration = z
     maxQueue: z.number().int().min(10).max(250),
     meetingHostId: z.string().min(1).optional(),
     calendlyUrl: calendlySchedulingUrl.optional(),
+    /** A Calendly personal access token; blank keeps the saved one. */
+    calendlyToken: z.string().trim().max(2000).optional(),
     notifyAdminEmail: z.boolean().default(true),
   })
   .strict();
@@ -205,17 +209,32 @@ export async function saveProspectingConfiguration(
       400,
       "Choose an active administrator as the meeting host.",
     );
-  const { action: _action, workspaceId, ...settings } = input;
+  const { action: _action, workspaceId, calendlyToken, ...settings } = input;
   void _action;
+  if (calendlyToken && !settings.calendlyUrl)
+    throw new HttpError(400, "Add the Calendly booking link together with its access token.");
+  const calendlyAccount = calendlyToken
+    ? await verifyCalendlyToken(calendlyToken, settings.calendlyUrl!)
+    : null;
+  const calendly = calendlyToken
+    ? { encryptedCalendlyToken: encrypt(calendlyToken), calendlyError: null, calendlySyncedAt: null }
+    : !settings.calendlyUrl
+      ? { encryptedCalendlyToken: null, calendlyError: null }
+      : {};
   await controlDb.platformProspectingConfig.upsert({
     where: { businessId: workspaceId },
-    create: { businessId: workspaceId, ...settings, updatedBy: adminId },
-    update: { ...settings, updatedBy: adminId, nextRunAt: new Date() },
+    create: { businessId: workspaceId, ...settings, ...calendly, updatedBy: adminId },
+    update: { ...settings, ...calendly, updatedBy: adminId, nextRunAt: new Date() },
+    select: { businessId: true },
   });
   return {
-    message: input.enabled
-      ? "Daily prospect research enabled. The automation worker prepares leads while it is online."
-      : "Automatic prospect research paused.",
+    message:
+      (input.enabled
+        ? "Daily prospect research enabled. The automation worker prepares leads while it is online."
+        : "Automatic prospect research paused.") +
+      (calendlyAccount
+        ? ` Calendly connected (${calendlyAccount}): booked discovery calls now appear on the call desk.`
+        : ""),
   };
 }
 

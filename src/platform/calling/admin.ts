@@ -247,9 +247,15 @@ export async function callCentreRead(query = new URLSearchParams()) {
       voice:
         voice.find((item) => item.businessId === business.workspaceId) || null,
       webhooks: voiceUrls(business.workspaceId),
-      prospecting:
-        prospecting.find((item) => item.businessId === business.workspaceId) ||
-        null,
+      prospecting: (() => {
+        const config = prospecting.find(
+          (item) => item.businessId === business.workspaceId,
+        );
+        if (!config) return null;
+        // The admin page gets whether Calendly is connected, never the token itself.
+        const { encryptedCalendlyToken, ...rest } = config;
+        return { ...rest, calendlyConnected: Boolean(encryptedCalendlyToken) };
+      })(),
     })),
     callers: performance,
     calls,

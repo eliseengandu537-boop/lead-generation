@@ -188,6 +188,14 @@ export default function CallCentre({
           placeholder: "https://calendly.com/your-name/30min",
         },
         {
+          name: "calendlyToken",
+          label: config.calendlyConnected
+            ? "Calendly access token (connected · leave blank to keep it)"
+            : "Calendly access token, so booked calls show on the call desk",
+          type: "password",
+          placeholder: "Calendly → Integrations → API and webhooks → Personal access token",
+        },
+        {
           name: "notifyAdminEmail",
           label:
             "Also email administrators when a meeting is booked or updated",
@@ -214,6 +222,9 @@ export default function CallCentre({
           maxQueue: Number(fields.maxQueue),
           meetingHostId: fields.meetingHostId,
           calendlyUrl: String(fields.calendlyUrl || ""),
+          ...(String(fields.calendlyToken || "").trim()
+            ? { calendlyToken: String(fields.calendlyToken).trim() }
+            : {}),
           notifyAdminEmail: Boolean(fields.notifyAdminEmail),
         }),
     });

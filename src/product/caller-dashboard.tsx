@@ -42,8 +42,11 @@ import {
 } from "./primitives";
 import { ThemeToggle } from "./theme";
 import { GlassBackdrop, GlassBrand, PillNav, RailButton } from "./glass-nav";
-import { Panel, Stat, Stats, Tabs, compact } from "./admin-ui";
+import { Panel, Tabs, compact } from "./admin-ui";
 import { CallerMeeting } from "./caller-meeting";
+import { CallerToday } from "./caller-today";
+import { CallerKpis } from "./caller-kpis";
+import { CallerClients } from "./caller-clients";
 import {
   areaSuggestions,
   businessSuggestions,
@@ -51,10 +54,12 @@ import {
 } from "@/platform/calling/prospect-search";
 
 const tabs = [
-  ["overview", "My day"],
+  ["today", "Today"],
   ["leads", "Find leads"],
   ["calls", "My calls"],
   ["bookings", "My meetings"],
+  ["clients", "Clients"],
+  ["kpis", "KPIs"],
 ] as const;
 const terminal = [
   "COMPLETED",
@@ -111,7 +116,7 @@ export default function CallerDashboard() {
   const [session, setSession] = useState<RecordValue>({}),
     [workspace, setWorkspace] = useState("");
   const [data, setData] = useState<RecordValue>({}),
-    [tab, setTab] = useState("overview");
+    [tab, setTab] = useState("today");
   const [busy, setBusy] = useState(false),
     [searching, setSearching] = useState(false);
   const [error, setError] = useState(""),
@@ -215,7 +220,6 @@ export default function CallerDashboard() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [active, callState]);
   const user = object(session.user),
-    totals = object(data.totals),
     prospecting = object(data.prospecting);
   const leads = rows(data.leads),
     calls = rows(data.calls),
@@ -236,12 +240,6 @@ export default function CallerDashboard() {
   const callbacks = leads.filter(
     (lead) => allowedPhone(lead) && lead.salesQualification === "CALLBACK",
   );
-  const next = [
-    ...callbacks
-      .filter((lead) => timestamp(lead.callbackAt) <= Date.now())
-      .sort((a, b) => timestamp(a.callbackAt) - timestamp(b.callbackAt)),
-    ...ready,
-  ][0];
   const shown = leads
     .filter(
       (lead) =>
@@ -463,20 +461,43 @@ export default function CallerDashboard() {
       },
     });
   }
+  const billableField = {
+    name: "billable",
+    label: "Billable (if held)",
+    type: "select" as const,
+    required: true,
+    value: "yes",
+    options: [
+      { value: "yes", label: "Yes: a decision maker joined and it was a real opportunity" },
+      { value: "no", label: "No: wrong person, not a fit, or not worth billing" },
+    ],
+  };
   function updateBooking(booking: RecordValue) {
+    const calendly = booking.source === "CALENDLY";
     setDialog({
       title: "Update meeting",
-      initial: booking,
+      detail: calendly
+        ? "Booked in Calendly: cancel or move it there. Here you record whether it was held."
+        : undefined,
+      initial: {
+        ...booking,
+        billable: booking.billable === false ? "no" : "yes",
+      },
       fields: [
         {
           name: "status",
           label: "Meeting status",
           type: "select",
           required: true,
-          options: ["SCHEDULED", "COMPLETED", "CANCELED", "NO_SHOW"].map(
-            (value) => ({ value, label: label(value) }),
-          ),
+          options: (calendly
+            ? ["SCHEDULED", "COMPLETED", "NO_SHOW"]
+            : ["SCHEDULED", "COMPLETED", "CANCELED", "NO_SHOW"]
+          ).map((value) => ({
+            value,
+            label: value === "COMPLETED" ? "Held" : label(value),
+          })),
         },
+        billableField,
       ],
       submit: (fields) =>
         act({
@@ -484,6 +505,81 @@ export default function CallerDashboard() {
           id: booking.id,
           version: booking.version,
           status: fields.status,
+          ...(fields.status === "COMPLETED"
+            ? { billable: fields.billable !== "no" }
+            : {}),
+        }),
+    });
+  }
+  async function confirmBooking(booking: RecordValue, confirmed: boolean) {
+    setError("");
+    try {
+      await act({ action: "confirm-booking", id: booking.id, confirmed });
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  }
+  function markHeld(booking: RecordValue) {
+    setDialog({
+      title: `Held · ${text(object(booking.lead).company)}`,
+      detail: "The discovery call happened. Does it count as billable?",
+      submitLabel: "Save as held",
+      fields: [billableField],
+      submit: (fields) =>
+        act({
+          action: "update-booking",
+          id: booking.id,
+          version: booking.version,
+          status: "COMPLETED",
+          billable: fields.billable !== "no",
+        }),
+    });
+  }
+  async function markNoShow(booking: RecordValue) {
+    setError("");
+    try {
+      await act({
+        action: "update-booking",
+        id: booking.id,
+        version: booking.version,
+        status: "NO_SHOW",
+      });
+      setNotice("Marked as a no show. It is on your rebook list.");
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  }
+  function editTargets() {
+    const targets = object(object(data.desk).targets);
+    const field = (name: string, title: string, max: number) => ({
+      name,
+      label: title,
+      type: "number" as const,
+      required: true,
+      min: 1,
+      max,
+      value: number(targets[name]),
+    });
+    setDialog({
+      title: "Desk targets",
+      detail:
+        "What the KPI health bar measures against. Daily targets count working days, Monday to Friday.",
+      submitLabel: "Save targets",
+      fields: [
+        field("dialsPerDay", "Dials per working day", 1000),
+        field("spokeToPerDay", "Spoke to per working day", 500),
+        field("bookedPerWeek", "Discovery calls booked per week", 500),
+        field("heldPerWeek", "Calls held per week", 500),
+        field("billablePerWeek", "Billable calls per week", 500),
+        field("showRatePercent", "Show rate target (%)", 100),
+        field("confirmedPercent", "Confirmed before the call (%)", 100),
+      ],
+      submit: (fields) =>
+        act({
+          action: "set-kpi-targets",
+          targets: Object.fromEntries(
+            Object.entries(fields).map(([key, value]) => [key, Math.round(Number(value))]),
+          ),
         }),
     });
   }
@@ -599,10 +695,14 @@ export default function CallerDashboard() {
     (booking) =>
       booking.status === "SCHEDULED" && timestamp(booking.startAt) >= Date.now(),
   ).length;
+  const desk = object(data.desk);
+  const deskAttention =
+    rows(desk.toConfirm).filter((row) => !row.confirmedAt).length +
+    rows(desk.needsOutcome).length;
   const heads: Record<string, [string, string]> = {
-    overview: [
-      "My day",
-      `${greeting()}, ${firstName}. Find a business, have a conversation and book an agreed meeting.`,
+    today: [
+      "Today",
+      `${greeting()}, ${firstName}. Confirm your booked calls, rebook no-shows and work the call queue.`,
     ],
     leads: [
       "Find leads",
@@ -616,8 +716,16 @@ export default function CallerDashboard() {
       "My meetings",
       "Meetings you arranged. All times are South African time (SAST).",
     ],
+    clients: [
+      "Clients",
+      "Everyone we work for: what we’re doing for them now and what we’ve built.",
+    ],
+    kpis: [
+      "KPIs",
+      "Are we hitting our targets? The health bar adds up every target for this week.",
+    ],
   };
-  const [headTitle, headDetail] = heads[tab] || heads.overview;
+  const [headTitle, headDetail] = heads[tab] || heads.today;
   const openCallbacks = () => {
     setFilter("CALLBACK");
     setTab("leads");
@@ -657,7 +765,9 @@ export default function CallerDashboard() {
             id,
             label: title,
             badge:
-              id === "leads" && ready.length > 0 ? (
+              id === "today" && deskAttention > 0 ? (
+                <span className="nav-count">{compact(deskAttention)}</span>
+              ) : id === "leads" && ready.length > 0 ? (
                 <span className="nav-count">{compact(ready.length)}</span>
               ) : id === "bookings" && upcoming > 0 ? (
                 <span className="nav-count">{compact(upcoming)}</span>
@@ -721,9 +831,10 @@ export default function CallerDashboard() {
                 <p suppressHydrationWarning>{headDetail}</p>
               </div>
               <div className="adm-head-actions">
-                {tab === "overview" && (
-                  <button onClick={() => setTab("leads")}>
-                    View calling queue <ArrowRight size={16} />
+                {tab === "today" && (
+                  <button className="primary" onClick={() => setTab("leads")}>
+                    <Phone size={16} />
+                    Start calling
                   </button>
                 )}
                 {tab === "leads" && (
@@ -930,250 +1041,31 @@ export default function CallerDashboard() {
               !error && <Loading />
             ) : (
               <>
-                {tab === "overview" && (
-                  <>
-                    <Stats>
-                      <Stat
-                        label="Ready to call"
-                        value={number(totals.ready)}
-                        hint="Numbers waiting in your queue"
-                      />
-                      <Stat
-                        label="Call outcomes logged"
-                        value={number(totals.callsLogged)}
-                        hint={`${number(object(prospecting.today).callsLogged)} today`}
-                      />
-                      <Stat
-                        label="Qualified prospects"
-                        value={number(totals.qualified)}
-                        hint="Interested on a call"
-                      />
-                      <Stat
-                        label="Meetings booked"
-                        value={number(totals.bookings)}
-                        hint={
-                          upcoming
-                            ? `${upcoming} coming up`
-                            : "None scheduled yet"
-                        }
-                        tone={number(totals.bookings) > 0 ? "good" : undefined}
-                      />
-                    </Stats>
-                    <div className="caller-day-grid">
-                      <div className="caller-day-main">
-                        {next ? (
-                          leadCard(next, true)
-                        ) : (
-                          <Panel className="caller-next-empty">
-                            <Empty
-                              icon={<Radar size={26} strokeWidth={1.5} />}
-                              title={
-                                running
-                                  ? "Preparing your next conversations"
-                                  : "Let’s find your next conversation"
-                              }
-                              detail={
-                                running
-                                  ? "Public business research is in progress. Ready leads appear automatically when it finishes."
-                                  : `Find businesses across South Africa with public phone numbers${prospecting.requireMissingWebsite === false ? ", with or without websites" : " and no website listed"}.`
-                              }
-                              action={
-                                <div className="caller-actions">
-                                  <button
-                                    className="primary"
-                                    disabled={
-                                      searching ||
-                                      !!running ||
-                                      !prospecting.enabled
-                                    }
-                                    onClick={() => void findMore()}
-                                  >
-                                    <Radar size={16} />
-                                    {searching || running
-                                      ? "Finding prospects…"
-                                      : "Prepare my leads"}
-                                  </button>
-                                  <button onClick={() => addLead()}>
-                                    <Plus size={15} />
-                                    Add a prospect
-                                  </button>
-                                </div>
-                              }
-                            />
-                          </Panel>
-                        )}
-                        <Panel
-                          title="How a good call goes"
-                          className="caller-how-it-works"
-                        >
-                          <ol className="caller-steps">
-                            <li>
-                              <b>1</b>
-                              <div>
-                                <h3>Find a ready lead</h3>
-                                <p>
-                                  Take the next number in your queue, or search
-                                  for a business type and area in Find leads.
-                                </p>
-                              </div>
-                            </li>
-                            <li>
-                              <b>2</b>
-                              <div>
-                                <h3>Call and qualify</h3>
-                                <p>
-                                  Ask who handles enquiries and whether they
-                                  already have a website. Save what actually
-                                  happened.
-                                </p>
-                              </div>
-                            </li>
-                            <li>
-                              <b>3</b>
-                              <div>
-                                <h3>Book the meeting</h3>
-                                <p>
-                                  {prospecting.calendlyUrl ? (
-                                    <>
-                                      Select <b>Interested — book a meeting</b>
-                                      , add the prospect’s name and email, then
-                                      choose an agreed time in Calendly.
-                                      Complete Calendly’s confirmation to
-                                      reserve the meeting.
-                                    </>
-                                  ) : (
-                                    <>
-                                      Select <b>Interested — book a meeting</b>
-                                      . Choose a time the prospect agreed to,
-                                      add the contact’s name, and save. Monettic
-                                      reserves the slot and notifies your
-                                      administrator automatically.
-                                    </>
-                                  )}
-                                </p>
-                              </div>
-                            </li>
-                          </ol>
-                          <p className="caller-panel-note">
-                            No website listed means it is missing from the
-                            research source. Ask the business whether it
-                            already has one before you pitch.
-                          </p>
-                        </Panel>
-                      </div>
-                      <div className="caller-day-side">
-                        <Panel
-                          title="Today’s targets"
-                          detail="South African time · from your saved activity"
-                          className="caller-daily-targets"
-                        >
-                          <div className="caller-target-grid">
-                            {[
-                              [
-                                "New prospects collected",
-                                number(object(prospecting.today).newLeads),
-                                number(prospecting.dailyLimit) || 30,
-                              ],
-                              [
-                                "Call outcomes logged",
-                                number(object(prospecting.today).callsLogged),
-                                number(prospecting.dailyCallTarget) || 100,
-                              ],
-                            ].map(([name, count, target]) => (
-                              <div key={String(name)}>
-                                <span>{String(name)}</span>
-                                <strong>
-                                  {Number(count)}{" "}
-                                  <small>/ {Number(target)}</small>
-                                </strong>
-                                <span
-                                  className="caller-progress"
-                                  role="progressbar"
-                                  aria-label={`${name} daily progress`}
-                                  aria-valuemin={0}
-                                  aria-valuemax={Number(target)}
-                                  aria-valuenow={Math.min(
-                                    Number(count),
-                                    Number(target),
-                                  )}
-                                >
-                                  <i
-                                    style={{
-                                      width: `${Math.min(100, (Number(count) / Math.max(1, Number(target))) * 100)}%`,
-                                    }}
-                                  />
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                          <p className="caller-panel-note">
-                            Phone outcomes are caller-reported. A listed number
-                            does not establish buying interest or a qualified
-                            lead.
-                          </p>
-                        </Panel>
-                        <Panel
-                          title="Callbacks"
-                          detail={
-                            callbacks.length
-                              ? `${callbacks.length} scheduled`
-                              : undefined
-                          }
-                          action={
-                            callbacks.length > 0 && (
-                              <button
-                                className="text-button"
-                                onClick={openCallbacks}
-                              >
-                                View all <ArrowRight size={14} />
-                              </button>
-                            )
-                          }
-                          className="caller-callbacks"
-                        >
-                          {callbacks.length ? (
-                            <ul>
-                              {[...callbacks]
-                                .sort(
-                                  (a, b) =>
-                                    timestamp(a.callbackAt) -
-                                    timestamp(b.callbackAt),
-                                )
-                                .slice(0, 4)
-                                .map((lead) => (
-                                  <li
-                                    key={text(lead.id)}
-                                    className={
-                                      timestamp(lead.callbackAt) <= Date.now()
-                                        ? "is-due"
-                                        : ""
-                                    }
-                                  >
-                                    <div>
-                                      <b>{text(lead.company)}</b>
-                                      <p>
-                                        <Clock3 size={12} aria-hidden="true" />
-                                        {timestamp(lead.callbackAt) <=
-                                        Date.now()
-                                          ? "Due now · "
-                                          : ""}
-                                        {sastDate(lead.callbackAt)} SAST
-                                      </p>
-                                    </div>
-                                    {callAction(lead)}
-                                  </li>
-                                ))}
-                            </ul>
-                          ) : (
-                            <p className="caller-panel-note">
-                              No callbacks scheduled. Choose <b>Call later</b>{" "}
-                              after a conversation to set a reminder.
-                            </p>
-                          )}
-                        </Panel>
-                      </div>
-                    </div>
-                  </>
+                {tab === "today" && (
+                  <CallerToday
+                    desk={desk}
+                    callerName={text(user.name, "")}
+                    calling={busy || !!active}
+                    canCall={allowedPhone}
+                    onCall={(lead) => void dial(lead)}
+                    onBook={(lead) => setMeeting({ lead })}
+                    onConfirm={(booking, confirmed) =>
+                      void confirmBooking(booking, confirmed)
+                    }
+                    onHeld={markHeld}
+                    onNoShow={(booking) => void markNoShow(booking)}
+                    onCallbacks={openCallbacks}
+                    onFindLeads={() => setTab("leads")}
+                    isAdmin={Boolean(user.agencyAdmin)}
+                  />
+                )}
+                {tab === "clients" && <CallerClients />}
+                {tab === "kpis" && (
+                  <CallerKpis
+                    kpis={object(desk.kpis)}
+                    canEdit={Boolean(user.agencyAdmin)}
+                    onEdit={editTargets}
+                  />
                 )}
                 {tab === "leads" && (
                   <>
@@ -1446,7 +1338,7 @@ export default function CallerDashboard() {
                     title="Meetings you arranged"
                     detail={
                       prospecting.calendlyUrl
-                        ? "New meetings are booked in Calendly. Calendly manages confirmations, cancellations and rescheduling; these bookings are not yet synced into Monettic’s reports."
+                        ? "New meetings are booked in Calendly, which handles cancelling and moving them. Booked calls are read back into Monettic, so you can confirm them on Today and record who turned up."
                         : "Your administrator is notified automatically when you book or update a meeting."
                     }
                     className="caller-meetings"
@@ -1479,7 +1371,24 @@ export default function CallerDashboard() {
                                   · 30 minutes
                                 </p>
                               </div>
-                              <Badge value={booking.status} />
+                              <span className="caller-meeting-state">
+                                <Badge
+                                  value={
+                                    booking.status === "COMPLETED"
+                                      ? "HELD"
+                                      : booking.status
+                                  }
+                                />
+                                {booking.status === "SCHEDULED" &&
+                                  !!booking.confirmedAt && (
+                                    <span className="desk-pill is-good">
+                                      Confirmed
+                                    </span>
+                                  )}
+                                {booking.source === "CALENDLY" && (
+                                  <small>Calendly</small>
+                                )}
+                              </span>
                               <div className="caller-actions">
                                 <a
                                   className="button"

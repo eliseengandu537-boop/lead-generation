@@ -2781,6 +2781,1183 @@ body.g-dragging * {
   }
 }
 
+/* ---------- Call desk · Today, Clients and KPIs ---------- */
+.glass.caller-desk .desk-today,
+.glass.caller-desk .desk-kpis {
+  display: grid;
+  gap: 18px;
+}
+.glass.caller-desk .desk-today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.glass.caller-desk .desk-today ul,
+.glass.caller-desk .desk-kpis ul,
+.glass.caller-desk .desk-clients ul,
+.glass.caller-desk .desk-clients ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glass.caller-desk .desk-pill,
+.glass.caller-desk .desk-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font: 600 11.5px/1.4 var(--font);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.glass.caller-desk :is(.desk-pill, .desk-count).is-good {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+  color: var(--success);
+}
+.glass.caller-desk :is(.desk-pill, .desk-count).is-warn {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.glass.caller-desk :is(.desk-pill, .desk-count).is-bad {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.glass.caller-desk .desk-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.glass.caller-desk .desk-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.glass.caller-desk .desk-note.is-warn {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.glass.caller-desk .desk-contact {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.glass.caller-desk .desk-booking-note {
+  display: -webkit-box;
+  margin: 6px 0 0;
+  overflow: hidden;
+  color: var(--subtle);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.glass.caller-desk .desk-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  transition:
+    background 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+.glass.caller-desk .desk-icon-button:hover {
+  background: var(--g-hover);
+  color: var(--ink-strong);
+  transform: translateY(-1px);
+}
+/* Row buttons on Today share the desk's pill style. */
+.glass.caller-desk :is(.desk-booking-actions, .desk-outcome-buttons, .desk-rebook-actions, .desk-queue-actions) > button,
+.glass.caller-desk .desk-edit-targets,
+.glass.caller-desk .desk-add-work {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 0.18s,
+    border-color 0.18s,
+    transform 0.18s;
+}
+.glass.caller-desk :is(.desk-booking-actions, .desk-outcome-buttons, .desk-rebook-actions, .desk-queue-actions) > button:not(:disabled):hover,
+.glass.caller-desk .desk-edit-targets:hover {
+  background: var(--g-hover);
+  color: var(--ink-strong);
+}
+.glass.caller-desk :is(.desk-booking-actions, .desk-rebook-actions, .desk-queue-actions) > button.primary,
+.glass.caller-desk .desk-add-work {
+  border-color: var(--cta);
+  background: var(--cta);
+  color: var(--on-cta);
+  font-weight: 600;
+}
+.glass.caller-desk :is(.desk-booking-actions, .desk-rebook-actions, .desk-queue-actions) > button.primary:not(:disabled):hover,
+.glass.caller-desk .desk-add-work:hover {
+  border-color: var(--cta-hover);
+  background: var(--cta-hover);
+  color: var(--on-cta);
+  transform: translateY(-1px);
+}
+
+/* ---- Daily tracker ---- */
+.glass.caller-desk .desk-tracker-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+.glass.caller-desk .desk-tracker-grid li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 14px 13px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+  animation: g-rise 0.5s both;
+}
+.glass.caller-desk .desk-tracker-grid li:nth-child(2) { animation-delay: 40ms; }
+.glass.caller-desk .desk-tracker-grid li:nth-child(3) { animation-delay: 80ms; }
+.glass.caller-desk .desk-tracker-grid li:nth-child(4) { animation-delay: 120ms; }
+.glass.caller-desk .desk-tracker-grid li:nth-child(5) { animation-delay: 160ms; }
+.glass.caller-desk .desk-tracker-grid li:nth-child(6) { animation-delay: 200ms; }
+.glass.caller-desk .desk-tracker-grid li:nth-child(7) { animation-delay: 240ms; }
+.glass.caller-desk .desk-tracker-grid li > span:first-child {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.glass.caller-desk .desk-tracker-grid strong {
+  color: var(--ink-strong);
+  font: 500 30px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-tracker-grid strong small {
+  color: var(--subtle);
+  font-size: 14px;
+}
+.glass.caller-desk .desk-tracker-grid li > small {
+  color: var(--subtle);
+  font-size: 11px;
+  line-height: 1.35;
+}
+.glass.caller-desk .desk-tracker-grid li.is-good strong {
+  color: var(--success);
+}
+.glass.caller-desk .desk-tracker-grid li.is-bad {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+}
+.glass.caller-desk .desk-tracker-grid li.is-bad strong {
+  color: var(--danger);
+}
+.glass.caller-desk .desk-tracker-grid .caller-progress {
+  margin-top: 4px;
+}
+
+/* ---- Calls to confirm ---- */
+.glass.caller-desk .desk-bookings {
+  display: grid;
+  gap: 10px;
+}
+.glass.caller-desk .desk-bookings li {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-subtle);
+  animation: g-rise 0.45s both;
+}
+.glass.caller-desk .desk-bookings li.is-confirmed {
+  border-color: var(--success-line);
+}
+.glass.caller-desk .desk-when {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 10px 0 9px;
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  line-height: 1;
+  text-align: center;
+}
+.glass.caller-desk .is-confirmed .desk-when {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+}
+.glass.caller-desk .desk-when small {
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.glass.caller-desk .desk-when small:last-child {
+  color: var(--subtle);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.glass.caller-desk .is-confirmed .desk-when small:first-child {
+  color: var(--success);
+}
+.glass.caller-desk .desk-when b {
+  color: var(--ink-strong);
+  font: 500 21px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-booking-body h3 {
+  margin: 0 0 3px;
+  color: var(--ink-strong);
+  font: 500 16px/1.25 var(--display);
+}
+.glass.caller-desk .desk-meta {
+  margin: 6px 0 0;
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+.glass.caller-desk .desk-booking-actions,
+.glass.caller-desk .desk-rebook-actions,
+.glass.caller-desk .desk-queue-actions,
+.glass.caller-desk .desk-outcome-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.glass.caller-desk .desk-booking-actions > button.desk-confirmed {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+  color: var(--success);
+  font-weight: 600;
+}
+.glass.caller-desk .desk-confirmed .desk-undo {
+  display: none;
+}
+.glass.caller-desk .desk-confirmed:hover .desk-undo,
+.glass.caller-desk .desk-confirmed:focus-visible .desk-undo {
+  display: inline;
+}
+.glass.caller-desk .desk-outcomes {
+  display: grid;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.glass.caller-desk .desk-outcomes h3 {
+  margin: 0;
+  color: var(--ink-strong);
+  font: 600 13px/1.3 var(--font);
+}
+.glass.caller-desk .desk-outcomes ul,
+.glass.caller-desk .desk-rebook-list {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .desk-outcomes li,
+.glass.caller-desk .desk-rebook-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--warning-line);
+  border-radius: 16px;
+  background: var(--warning-bg);
+}
+.glass.caller-desk .desk-rebook-list li {
+  grid-template-columns: minmax(0, 1fr);
+  border-color: var(--line);
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .desk-rebook-actions {
+  justify-content: flex-start;
+}
+.glass.caller-desk :is(.desk-outcomes, .desk-rebook-list) b {
+  color: var(--ink-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.glass.caller-desk :is(.desk-outcomes, .desk-rebook-list) p:not(.desk-contact) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.glass.caller-desk .desk-rebook-list p:not(.desk-contact) {
+  color: var(--danger);
+}
+.glass.caller-desk .desk-show-all {
+  justify-self: start;
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.glass.caller-desk .desk-rebook {
+  display: grid;
+}
+
+/* ---- Call queue ---- */
+.glass.caller-desk .desk-queue-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.glass.caller-desk .desk-queue-head .text-button {
+  white-space: nowrap;
+}
+.glass.caller-desk .desk-queue-list {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .desk-queue-list li {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr) 86px auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .desk-queue-body b {
+  color: var(--ink-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.glass.caller-desk .desk-reason {
+  justify-self: start;
+  padding: 4px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.glass.caller-desk .desk-reason.is-replied {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+  color: var(--success);
+}
+.glass.caller-desk .desk-reason.is-new {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.glass.caller-desk .desk-waiting {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+.glass.caller-desk .desk-waiting small {
+  color: var(--subtle);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.glass.caller-desk .desk-waiting b {
+  color: var(--ink-strong);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Weekly ---- */
+.glass.caller-desk .desk-weekly table {
+  width: 100%;
+}
+.glass.caller-desk .desk-weekly th:not(:first-child),
+.glass.caller-desk .desk-weekly td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-weekly td:first-child b {
+  display: block;
+  color: var(--ink-strong);
+  font-weight: 600;
+}
+.glass.caller-desk .desk-weekly td:first-child small {
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+.glass.caller-desk .desk-weekly tr.is-current td {
+  background: var(--accent-soft);
+}
+.glass.caller-desk .desk-weekly .table-scroll + .caller-panel-note {
+  margin-top: 14px;
+}
+.glass.caller-desk .desk-rate {
+  display: inline-block;
+  min-width: 48px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+}
+.glass.caller-desk .desk-rate.is-good {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.glass.caller-desk .desk-rate.is-warn {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.glass.caller-desk .desk-rate.is-bad {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+/* ---- KPIs: one health bar for the desk, one bar per target ---- */
+.glass.caller-desk .desk-health {
+  padding: 24px 26px 22px;
+  background-image: radial-gradient(90% 160% at 0% 0%, var(--accent-soft), transparent 62%);
+}
+.glass.caller-desk .desk-health.is-good {
+  background-image: radial-gradient(90% 160% at 0% 0%, var(--success-bg), transparent 62%);
+}
+.glass.caller-desk .desk-health.is-bad {
+  background-image: radial-gradient(90% 160% at 0% 0%, var(--danger-bg), transparent 62%);
+}
+.glass.caller-desk .desk-health > * {
+  margin: 0 !important;
+}
+.glass.caller-desk .desk-health-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.glass.caller-desk .desk-health-top > div {
+  flex: 1;
+  min-width: 0;
+}
+.glass.caller-desk .desk-health-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border: 1px solid var(--accent-line);
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass.caller-desk .desk-health-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.glass.caller-desk .desk-health h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 4px 0 6px;
+  color: var(--ink-strong);
+  font: 500 44px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-health h2 .desk-pill {
+  font-size: 12.5px;
+}
+.glass.caller-desk .desk-health-detail {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.glass.caller-desk .desk-health-bar {
+  position: relative;
+  height: 18px;
+  margin-top: 22px !important;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--danger-bg) 0 70%, var(--warning-bg) 70% 90%, var(--success-bg) 90%);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.glass.caller-desk .desk-health-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--danger), var(--warning) 70%, var(--success));
+  transform-origin: left center;
+  animation: g-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.glass.caller-desk .desk-health.is-good .desk-health-bar > i {
+  background: linear-gradient(90deg, #3a78c2, var(--success));
+}
+.glass.caller-desk .desk-health.is-warn .desk-health-bar > i {
+  background: linear-gradient(90deg, #3a78c2, var(--warning));
+}
+.glass.caller-desk .desk-health.is-bad .desk-health-bar > i {
+  background: linear-gradient(90deg, var(--danger), var(--warning));
+}
+.glass.caller-desk .desk-health.is-quiet .desk-health-bar > i {
+  background: var(--line-strong);
+}
+.glass.caller-desk .desk-health-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+  opacity: 0.35;
+}
+.glass.caller-desk .desk-health-scale {
+  position: relative;
+  height: 16px;
+  margin-top: 8px !important;
+  color: var(--subtle);
+  font-size: 11px;
+}
+.glass.caller-desk .desk-health-scale span {
+  position: absolute;
+  left: 0;
+  white-space: nowrap;
+}
+.glass.caller-desk .desk-health-scale span:not(:first-child) {
+  transform: translateX(-50%);
+}
+.glass.caller-desk .desk-health-scale span:last-child {
+  transform: translateX(-30%);
+}
+.glass.caller-desk .desk-health-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px !important;
+}
+.glass.caller-desk .desk-health-segments li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-size: 12px;
+}
+.glass.caller-desk .desk-health-segments i,
+.glass.caller-desk .desk-history i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.glass.caller-desk .desk-health-segments .is-good i {
+  background: var(--success);
+  box-shadow: 0 0 0 3px var(--success-bg);
+}
+.glass.caller-desk .desk-health-segments .is-warn i {
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-bg);
+}
+.glass.caller-desk .desk-health-segments .is-bad i {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+.glass.caller-desk .desk-target-list {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .desk-target-list li {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.2fr) 96px minmax(180px, 1.6fr) 104px 58px;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-subtle);
+  animation: g-rise 0.45s both;
+}
+.glass.caller-desk .desk-target-name b {
+  display: block;
+  color: var(--ink-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+.glass.caller-desk .desk-target-name small,
+.glass.caller-desk .desk-target-figure small,
+.glass.caller-desk .desk-target-track small {
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+.glass.caller-desk .desk-target-figure {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+.glass.caller-desk .desk-target-figure strong {
+  color: var(--ink-strong);
+  font: 500 22px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-target-track {
+  display: grid;
+  gap: 6px;
+}
+.glass.caller-desk .desk-target-bar {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.glass.caller-desk .desk-target-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3a78c2, #7db1e3);
+  transform-origin: left center;
+  animation: g-grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.glass.caller-desk .desk-target-list .is-good .desk-target-bar > i {
+  background: linear-gradient(90deg, #3a78c2, var(--success));
+}
+.glass.caller-desk .desk-target-list .is-warn .desk-target-bar > i {
+  background: var(--warning);
+}
+.glass.caller-desk .desk-target-list .is-bad .desk-target-bar > i {
+  background: var(--danger);
+}
+.glass.caller-desk .desk-pace {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--ink-strong);
+  opacity: 0.55;
+}
+.glass.caller-desk .desk-target-list .desk-pill {
+  justify-self: start;
+}
+.glass.caller-desk .desk-history {
+  display: inline-flex;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.glass.caller-desk .desk-history i {
+  border-radius: 3px;
+}
+.glass.caller-desk .desk-history i.is-hit {
+  background: var(--success);
+}
+.glass.caller-desk .desk-history i.is-miss {
+  background: var(--danger);
+  opacity: 0.7;
+}
+.glass.caller-desk .desk-target-list + .caller-panel-note {
+  margin-top: 14px;
+}
+
+/* ---- Clients ---- */
+.glass.caller-desk .desk-clients {
+  display: grid;
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.glass.caller-desk .desk-client-list {
+  display: grid;
+  gap: 10px;
+}
+.glass.caller-desk .desk-client-list li {
+  animation: g-rise 0.45s both;
+}
+.glass.caller-desk .desk-client {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--g-glass);
+  color: var(--ink);
+  text-align: left;
+  backdrop-filter: blur(18px);
+  transition:
+    border-color 0.18s,
+    background 0.18s,
+    transform 0.18s;
+}
+.glass.caller-desk .desk-client:hover {
+  border-color: var(--line-strong);
+  transform: translateY(-1px);
+}
+.glass.caller-desk .desk-client.is-on {
+  border-color: var(--accent-line);
+  background-color: var(--g-glass);
+  background-image: linear-gradient(135deg, var(--accent-soft), transparent 70%);
+  box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+.glass.caller-desk .desk-client-tile {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #3a78c2, #7db1e3);
+  color: #fff;
+  font: 600 17px/1 var(--display);
+}
+.glass.caller-desk .desk-client-tile.is-large {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  font-size: 26px;
+}
+.glass.caller-desk .desk-client-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.glass.caller-desk .desk-client-text b {
+  overflow: hidden;
+  color: var(--ink-strong);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass.caller-desk .desk-client-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass.caller-desk .desk-client-text .desk-pill {
+  justify-self: start;
+  margin-top: 3px;
+}
+.glass.caller-desk .desk-client-figures {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+.glass.caller-desk .desk-client-figures b {
+  color: var(--ink-strong);
+  font: 500 18px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-client-figures small {
+  color: var(--subtle);
+  font-size: 10.5px;
+}
+.glass.caller-desk .desk-client-detail {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 24px 26px 26px;
+  animation: g-rise 0.4s both;
+}
+.glass.caller-desk .desk-client-detail > * {
+  margin: 0 !important;
+}
+.glass.caller-desk .desk-client-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+}
+.glass.caller-desk .desk-client-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.glass.caller-desk .desk-client-head h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 4px 0 4px;
+  color: var(--ink-strong);
+  font: 500 26px/1.15 var(--display);
+}
+.glass.caller-desk .desk-client-head a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+.glass.caller-desk .desk-client-head .desk-client-summary {
+  max-width: 620px;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.glass.caller-desk .desk-client-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.glass.caller-desk .desk-client-stats li {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .desk-client-stats li.is-good {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+}
+.glass.caller-desk .desk-client-stats span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.glass.caller-desk .desk-client-stats strong {
+  color: var(--ink-strong);
+  font: 500 26px/1 var(--display);
+  font-variant-numeric: tabular-nums;
+}
+.glass.caller-desk .desk-client-stats li.is-good strong {
+  color: var(--success);
+}
+.glass.caller-desk .desk-client-stats small {
+  color: var(--subtle);
+  font-size: 11px;
+}
+.glass.caller-desk .desk-work,
+.glass.caller-desk .desk-client-foot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.glass.caller-desk .desk-work h3,
+.glass.caller-desk .desk-client-foot h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  color: var(--ink-strong);
+  font: 600 14px/1.3 var(--font);
+}
+.glass.caller-desk .desk-work h3 svg {
+  color: var(--accent);
+}
+.glass.caller-desk .desk-work-list {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .desk-work-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+}
+.glass.caller-desk .desk-work-list li.is-warn {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+}
+.glass.caller-desk .desk-work-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.glass.caller-desk .desk-work-list.is-built .desk-work-icon {
+  background: var(--success-bg);
+  color: var(--success);
+}
+.glass.caller-desk .desk-work-list b {
+  color: var(--ink-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.glass.caller-desk .desk-work-list b a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: inherit;
+}
+.glass.caller-desk .desk-work-list p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.glass.caller-desk .desk-work-list small {
+  display: block;
+  margin-top: 4px;
+  color: var(--subtle);
+  font-size: 11px;
+}
+.glass.caller-desk .desk-remove {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  color: var(--muted);
+}
+.glass.caller-desk .desk-setup {
+  display: grid;
+  gap: 8px;
+}
+.glass.caller-desk .desk-setup li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.glass.caller-desk .desk-setup i {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+}
+.glass.caller-desk .desk-setup li.is-done {
+  color: var(--ink);
+}
+.glass.caller-desk .desk-setup li.is-done i {
+  border-color: var(--success);
+  background: var(--success);
+  color: #fff;
+}
+.glass.caller-desk .desk-timeline {
+  display: grid;
+  gap: 0;
+  border-left: 1.5px solid var(--line-strong);
+  margin-left: 5px;
+}
+.glass.caller-desk .desk-timeline li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 0 12px 16px;
+  font-size: 13px;
+}
+.glass.caller-desk .desk-timeline li::before {
+  position: absolute;
+  top: 5px;
+  left: -5.5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  content: "";
+}
+.glass.caller-desk .desk-timeline b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.glass.caller-desk .desk-timeline small {
+  flex-shrink: 0;
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+.glass.caller-desk .caller-meeting-state {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.glass.caller-desk .caller-meeting-state small {
+  color: var(--subtle);
+  font-size: 10.5px;
+}
+
+@media (max-width: 1180px) {
+  .glass.caller-desk .desk-today-grid,
+  .glass.caller-desk .desk-clients {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glass.caller-desk .desk-tracker-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .glass.caller-desk .desk-client-list {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  }
+  .glass.caller-desk .desk-target-list li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 10px 16px;
+  }
+  .glass.caller-desk .desk-target-track {
+    grid-column: 1 / -1;
+    order: 4;
+  }
+  .glass.caller-desk .desk-history {
+    order: 3;
+  }
+}
+@media (max-width: 760px) {
+  .glass.caller-desk .desk-tracker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .glass.caller-desk .desk-tracker-grid strong {
+    font-size: 26px;
+  }
+  .glass.caller-desk .desk-bookings li {
+    grid-template-columns: 66px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .glass.caller-desk .desk-booking-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .glass.caller-desk .desk-outcomes li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .glass.caller-desk .desk-outcome-buttons {
+    justify-content: flex-start;
+  }
+  .glass.caller-desk .desk-queue .adm-panel-head {
+    flex-wrap: wrap;
+  }
+  .glass.caller-desk .desk-queue-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+  .glass.caller-desk .desk-queue-body {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+  .glass.caller-desk .desk-queue-actions {
+    grid-column: 1 / -1;
+    order: 4;
+    justify-content: flex-start;
+  }
+  .glass.caller-desk .desk-health {
+    padding: 20px;
+  }
+  .glass.caller-desk .desk-health-top {
+    flex-wrap: wrap;
+  }
+  .glass.caller-desk .desk-health h2 {
+    font-size: 36px;
+  }
+  .glass.caller-desk .desk-health-scale span:nth-child(2) {
+    display: none;
+  }
+  .glass.caller-desk .desk-target-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .glass.caller-desk .desk-target-list .desk-pill {
+    grid-column: 1 / -1;
+    order: 5;
+  }
+  .glass.caller-desk .desk-history {
+    order: 6;
+    justify-self: end;
+  }
+  .glass.caller-desk .desk-client-detail {
+    padding: 20px;
+  }
+  .glass.caller-desk .desk-client-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .glass.caller-desk .desk-add-work {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .glass.caller-desk .desk-client-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .glass.caller-desk .desk-work,
+  .glass.caller-desk .desk-client-foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The weekly table keeps all six columns on a phone instead of scrolling. */
+  .glass.caller-desk .desk-weekly .table-scroll table {
+    min-width: 0;
+  }
+  .glass.caller-desk .desk-weekly th,
+  .glass.caller-desk .desk-weekly td {
+    padding: 10px 5px;
+  }
+  .glass.caller-desk .desk-weekly th {
+    font-size: 9.5px;
+    letter-spacing: 0.3px;
+    white-space: normal;
+    vertical-align: bottom;
+  }
+  .glass.caller-desk .desk-weekly th:first-child,
+  .glass.caller-desk .desk-weekly td:first-child {
+    padding-left: 14px;
+  }
+  .glass.caller-desk .desk-weekly th:last-child,
+  .glass.caller-desk .desk-weekly td:last-child {
+    padding-right: 14px;
+  }
+  .glass.caller-desk .desk-weekly td:first-child small {
+    display: none;
+  }
+  .glass.caller-desk .desk-weekly .desk-rate {
+    min-width: 0;
+    padding: 2px 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass.caller-desk :is(.desk-tracker-grid li, .desk-bookings li, .desk-target-list li, .desk-client-list li, .desk-client-detail),
+  .glass.caller-desk :is(.desk-health-bar, .desk-target-bar) > i {
+    animation: none;
+  }
+}
+
 /* ---------- Smaller screens ---------- */
 @media (max-width: 1320px) {
   .glass .g-top {

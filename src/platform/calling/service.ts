@@ -18,6 +18,8 @@ import { meetingHost, notifyBooking } from "./bookings";
 import { readyLeadWhere, withoutCalledNumbers } from "./prospecting";
 import { gautengDayStart } from "./prospect-options";
 import { matchesProspectingScope } from "./prospect-search";
+import { bookingScopeFor, deskSummary, kpiTargetsSchema } from "./desk";
+import { freshCalendly, syncCalendly } from "./calendly-sync";
 
 const leadInput = z.object({
   company: z.string().trim().min(1).max(240),
@@ -111,14 +113,41 @@ const actionInput = z.discriminatedUnion("action", [
       status: z.enum(["SCHEDULED", "COMPLETED", "CANCELED", "NO_SHOW"]),
       startAt: z.iso.datetime().optional(),
       endAt: z.iso.datetime().optional(),
+      /** With COMPLETED: whether the held call counts as billable. */
+      billable: z.boolean().optional(),
+      requestId: z.uuid(),
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("confirm-booking"),
+      id: z.string().min(1),
+      confirmed: z.boolean(),
       requestId: z.uuid(),
     })
     .strict(),
 ]);
+const kpiInput = z
+  .object({
+    action: z.literal("set-kpi-targets"),
+    targets: kpiTargetsSchema,
+    requestId: z.uuid(),
+  })
+  .strict();
+const calendlyBookedInput = z
+  .object({
+    action: z.literal("calendly-booked"),
+    leadId: z.string().min(1),
+    eventUri: z.string().max(200),
+    requestId: z.uuid(),
+  })
+  .strict();
 
 export async function readCallerWorkspace(workspaceId: string) {
   const { user, organization, workspace, canSend } =
     await callerAccess(workspaceId);
+  // Discovery calls booked in Calendly are read in first, so Today shows them straight away.
+  await freshCalendly(workspaceId);
   const owned = callerLeadFilter(user);
   const [
     leads,
@@ -143,9 +172,7 @@ export async function readCallerWorkspace(workspaceId: string) {
       take: 200,
     }),
     db.platformBooking.findMany({
-      where: user.agencyAdmin
-        ? {}
-        : { OR: [{ bookedById: user.id }, { hostId: user.id }] },
+      where: bookingScopeFor(user),
       include: { lead: { select: { company: true, name: true, email: true } } },
       orderBy: { startAt: "desc" },
       take: 200,
@@ -222,6 +249,10 @@ export async function readCallerWorkspace(workspaceId: string) {
           dailyCallTarget: true,
           requireMissingWebsite: true,
           calendlyUrl: true,
+          kpiTargets: true,
+          encryptedCalendlyToken: true,
+          calendlySyncedAt: true,
+          calendlyError: true,
         },
       }),
       db.platformProspectSearch.findMany({
@@ -271,6 +302,7 @@ export async function readCallerWorkspace(workspaceId: string) {
   const ready = (
     await withoutCalledNumbers(db, workspaceId, readyLeads)
   ).filter((lead) => matchesProspectingScope(lead, prospectConfig || {}));
+  const desk = await deskSummary(workspaceId, user, prospectConfig);
   return {
     user,
     business: {
@@ -336,6 +368,7 @@ export async function readCallerWorkspace(workspaceId: string) {
       today: { newLeads: newToday, callsLogged: callsToday },
       searches: prospectSearches,
     },
+    desk,
   };
 }
 
@@ -377,6 +410,46 @@ export async function callerAction(workspaceId: string, raw: unknown) {
   const access = await callerAccess(workspaceId);
   const { user, organization } = access;
   await rateLimit(`caller-actions:${user.id}`, 180, 15);
+  const kind = z.object({ action: z.string() }).safeParse(raw);
+  if (kind.success && kind.data.action === "set-kpi-targets") {
+    if (!user.agencyAdmin)
+      throw new HttpError(403, "Only an administrator can change the desk targets.");
+    const { targets } = kpiInput.parse(raw);
+    await controlDb.platformProspectingConfig.update({
+      where: { businessId: workspaceId },
+      data: {
+        kpiTargets: targets,
+        ...(targets.dialsPerDay ? { dailyCallTarget: targets.dialsPerDay } : {}),
+        updatedBy: user.id,
+      },
+      select: { businessId: true },
+    });
+    await db.platformActivity.create({
+      data: { workspaceId, actorId: user.id, kind: "CALLER_SET_KPI_TARGETS", detail: "Desk targets updated." },
+    });
+    return { message: "Targets saved. The KPI health bar now measures against them." };
+  }
+  if (kind.success && kind.data.action === "calendly-booked") {
+    const input = calendlyBookedInput.parse(raw);
+    await db.$transaction((tx) => scopedLead(tx, workspaceId, input.leadId, user, true));
+    const synced = await syncCalendly(workspaceId, { eventUri: input.eventUri, bookedById: user.id });
+    if (synced.status === "NOT_CONNECTED") {
+      await db.platformLead.updateMany({
+        where: { workspaceId, id: input.leadId, status: { notIn: ["CONVERTED", "MEETING_BOOKED", "ARCHIVED"] } },
+        data: { status: "MEETING_BOOKED" },
+      });
+      await db.platformActivity.create({
+        data: { workspaceId, actorId: user.id, kind: "CALLER_CALENDLY_BOOKED", detail: "Discovery call booked in Calendly." },
+      });
+      return { message: "Booked in Calendly. It shows on Today once your administrator connects Calendly to Monettic." };
+    }
+    return {
+      message:
+        synced.status === "FAILED"
+          ? "Booked in Calendly. Monettic could not read it yet and will try again shortly."
+          : "Discovery call booked. It is on your Today list to confirm.",
+    };
+  }
   const input = actionInput.parse(raw);
   const operationKey = `caller:${user.id}:${input.requestId}`;
   const requestHash = hash(JSON.stringify(input));
@@ -792,15 +865,40 @@ export async function callerAction(workspaceId: string, raw: unknown) {
         message:
           "Meeting booked. Your administrator has been notified in Monettic. You can download a calendar invitation to share with the prospect.",
       };
-    } else {
+    } else if (input.action === "confirm-booking") {
       const current = await tx.platformBooking.findFirst({
-        where: {
-          workspaceId,
-          id: input.id,
-          ...(user.agencyAdmin ? {} : { bookedById: user.id }),
-        },
+        where: { workspaceId, id: input.id, ...bookingScopeFor(user) },
+        select: { id: true, status: true },
       });
       if (!current) throw new HttpError(404, "Booking not found.");
+      if (current.status !== "SCHEDULED")
+        throw new HttpError(409, "Only an upcoming call can be confirmed.");
+      await tx.platformBooking.update({
+        where: { id: current.id },
+        data: input.confirmed
+          ? { confirmedAt: new Date(), confirmedById: user.id }
+          : { confirmedAt: null, confirmedById: null },
+        select: { id: true },
+      });
+      result = {
+        message: input.confirmed
+          ? "Marked as confirmed."
+          : "Confirmation removed.",
+      };
+    } else {
+      const current = await tx.platformBooking.findFirst({
+        where: { workspaceId, id: input.id, ...bookingScopeFor(user) },
+      });
+      if (!current) throw new HttpError(404, "Booking not found.");
+      if (
+        current.source === "CALENDLY" &&
+        (input.status === "CANCELED" ||
+          (input.status === "SCHEDULED" && (input.startAt || input.endAt)))
+      )
+        throw new HttpError(
+          409,
+          "This call was booked in Calendly. Cancel or move it in Calendly; Monettic picks the change up by itself.",
+        );
       if (current.version !== input.version)
         throw new HttpError(
           409,
@@ -833,6 +931,7 @@ export async function callerAction(workspaceId: string, raw: unknown) {
           status: input.status,
           startAt,
           endAt,
+          billable: input.status === "COMPLETED" ? (input.billable ?? true) : null,
           version: { increment: 1 },
         },
       });
