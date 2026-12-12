@@ -11,6 +11,7 @@ import {
   MessageCircle,
   Phone,
   PhoneMissed,
+  Settings2,
   Sparkles,
   Undo2,
   UserCheck,
@@ -19,6 +20,7 @@ import {
 import { number, object, rows, text, type RecordValue } from "./data";
 import { Empty } from "./primitives";
 import { Panel } from "./admin-ui";
+import { ShowUpStrip } from "./caller-show-up";
 
 const zone = { timeZone: "Africa/Johannesburg" } as const;
 const at = (value: unknown, options: Intl.DateTimeFormatOptions) =>
@@ -73,6 +75,10 @@ export function CallerToday({
   onCallbacks,
   onFindLeads,
   isAdmin,
+  showUpEnabled,
+  onShowUpDetails,
+  onShowUpStart,
+  onShowUpSettings,
 }: {
   desk: RecordValue;
   callerName: string;
@@ -86,6 +92,10 @@ export function CallerToday({
   onCallbacks: () => void;
   onFindLeads: () => void;
   isAdmin: boolean;
+  showUpEnabled: boolean;
+  onShowUpDetails: (booking: RecordValue) => void;
+  onShowUpStart: (booking: RecordValue) => void;
+  onShowUpSettings: () => void;
 }) {
   const today = object(desk.today),
     targets = object(desk.targets),
@@ -211,13 +221,25 @@ export function CallerToday({
           title="To message · calls to confirm"
           detail="Discovery calls coming up. Message or phone each one, then mark it confirmed."
           action={
-            unconfirmed > 0 ? (
-              <span className="desk-count is-warn">{unconfirmed} to confirm</span>
-            ) : toConfirm.length ? (
-              <span className="desk-count is-good">
-                <Check size={13} /> All confirmed
-              </span>
-            ) : null
+            <div className="desk-queue-head">
+              {unconfirmed > 0 ? (
+                <span className="desk-count is-warn">{unconfirmed} to confirm</span>
+              ) : toConfirm.length ? (
+                <span className="desk-count is-good">
+                  <Check size={13} /> All confirmed
+                </span>
+              ) : null}
+              {isAdmin && (
+                <button
+                  className="button desk-icon-button"
+                  onClick={onShowUpSettings}
+                  title="Show-up email settings"
+                  aria-label="Show-up email settings"
+                >
+                  <Settings2 size={16} />
+                </button>
+              )}
+            </div>
           }
           className="desk-confirm"
         >
@@ -263,6 +285,14 @@ export function CallerToday({
                         </button>
                       )}
                     </div>
+                    {!!booking.showUp && (
+                      <ShowUpStrip
+                        state={object(booking.showUp)}
+                        enabled={showUpEnabled}
+                        onDetails={() => onShowUpDetails(booking)}
+                        onStart={() => onShowUpStart(booking)}
+                      />
+                    )}
                   </li>
                 );
               })}

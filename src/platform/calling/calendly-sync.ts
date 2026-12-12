@@ -28,6 +28,7 @@ type CalendlyInvitee = {
   status: "active" | "canceled";
   created_at: string;
   rescheduled?: boolean;
+  reschedule_url?: string | null;
   text_reminder_number?: string | null;
   questions_and_answers?: { question: string; answer: string }[];
   tracking?: { utm_source?: string | null; utm_medium?: string | null } | null;
@@ -106,7 +107,7 @@ async function importEvent(
 ) {
   const existing = await controlDb.platformBooking.findFirst({
     where: { workspaceId, externalId: event.uri },
-    select: { id: true, status: true },
+    select: { id: true, status: true, rescheduleUrl: true },
   });
   const startAt = new Date(event.start_time);
   // Settled meetings far in the past need no new reads.
@@ -127,6 +128,9 @@ async function importEvent(
       ? "NO_SHOW"
       : "SCHEDULED";
 
+  const rescheduleUrl = /^https:\/\/calendly\.com\//.test(invitee.reschedule_url || "")
+    ? String(invitee.reschedule_url).slice(0, 500)
+    : "";
   if (existing) {
     // People decide held / no show on the desk; Calendly only adds cancellations and no-shows.
     const status =
@@ -135,10 +139,15 @@ async function importEvent(
         : canceled && existing.status !== "COMPLETED"
           ? nextStatus
           : existing.status;
-    if (status !== existing.status)
+    // The show-up emails need the invitee's own reschedule link; older imports lack it.
+    const addLink = rescheduleUrl && existing.rescheduleUrl !== rescheduleUrl;
+    if (status !== existing.status || addLink)
       await controlDb.platformBooking.update({
         where: { id: existing.id },
-        data: { status, version: { increment: 1 } },
+        data: {
+          ...(status !== existing.status ? { status, version: { increment: 1 } } : {}),
+          ...(addLink ? { rescheduleUrl } : {}),
+        },
         select: { id: true },
       });
     return status !== existing.status ? "updated" : "unchanged";
@@ -190,6 +199,7 @@ async function importEvent(
         timezone: "Africa/Johannesburg",
         location: location.slice(0, 500),
         meetingUrl: (event.location?.join_url || "").slice(0, 500),
+        rescheduleUrl,
         notes: details,
         status: nextStatus,
         source: "CALENDLY",

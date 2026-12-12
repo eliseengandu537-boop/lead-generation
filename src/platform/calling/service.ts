@@ -20,6 +20,8 @@ import { gautengDayStart } from "./prospect-options";
 import { matchesProspectingScope } from "./prospect-search";
 import { bookingScopeFor, deskSummary, kpiTargetsSchema } from "./desk";
 import { freshCalendly, syncCalendly } from "./calendly-sync";
+import { showUpAction } from "./show-up/actions";
+import { showUpForBookings, showUpSettingsView, showUpStats } from "./show-up/desk-state";
 
 const leadInput = z.object({
   company: z.string().trim().min(1).max(240),
@@ -253,6 +255,8 @@ export async function readCallerWorkspace(workspaceId: string) {
           encryptedCalendlyToken: true,
           calendlySyncedAt: true,
           calendlyError: true,
+          showUp: true,
+          encryptedShowUpSender: true,
         },
       }),
       db.platformProspectSearch.findMany({
@@ -302,7 +306,20 @@ export async function readCallerWorkspace(workspaceId: string) {
   const ready = (
     await withoutCalledNumbers(db, workspaceId, readyLeads)
   ).filter((lead) => matchesProspectingScope(lead, prospectConfig || {}));
-  const desk = await deskSummary(workspaceId, user, prospectConfig);
+  const summary = await deskSummary(workspaceId, user, prospectConfig);
+  // Each upcoming call carries its show-up emails: what went, what is planned, what is missing.
+  const [showUpState, showUpResults] = await Promise.all([
+    showUpForBookings(
+      workspaceId,
+      summary.toConfirm.map((row) => String(row.id)),
+      prospectConfig,
+    ),
+    showUpStats(workspaceId),
+  ]);
+  const desk = {
+    ...summary,
+    toConfirm: summary.toConfirm.map((row) => ({ ...row, showUp: showUpState[String(row.id)] ?? null })),
+  };
   return {
     user,
     business: {
@@ -369,6 +386,10 @@ export async function readCallerWorkspace(workspaceId: string) {
       searches: prospectSearches,
     },
     desk,
+    showUp: {
+      settings: showUpSettingsView(prospectConfig, user.agencyAdmin),
+      stats: showUpResults,
+    },
   };
 }
 
@@ -411,6 +432,7 @@ export async function callerAction(workspaceId: string, raw: unknown) {
   const { user, organization } = access;
   await rateLimit(`caller-actions:${user.id}`, 180, 15);
   const kind = z.object({ action: z.string() }).safeParse(raw);
+  if (kind.success && kind.data.action.startsWith("show-up-")) return showUpAction(workspaceId, user, raw);
   if (kind.success && kind.data.action === "set-kpi-targets") {
     if (!user.agencyAdmin)
       throw new HttpError(403, "Only an administrator can change the desk targets.");

@@ -2992,7 +2992,7 @@ body.g-dragging * {
   display: grid;
   gap: 10px;
 }
-.glass.caller-desk .desk-bookings li {
+.glass.caller-desk .desk-bookings > li {
   display: grid;
   grid-template-columns: 78px minmax(0, 1fr) auto;
   align-items: center;
@@ -3003,7 +3003,7 @@ body.g-dragging * {
   background: var(--surface-subtle);
   animation: g-rise 0.45s both;
 }
-.glass.caller-desk .desk-bookings li.is-confirmed {
+.glass.caller-desk .desk-bookings > li.is-confirmed {
   border-color: var(--success-line);
 }
 .glass.caller-desk .desk-when {
@@ -3851,7 +3851,7 @@ body.g-dragging * {
   .glass.caller-desk .desk-tracker-grid strong {
     font-size: 26px;
   }
-  .glass.caller-desk .desk-bookings li {
+  .glass.caller-desk .desk-bookings > li {
     grid-template-columns: 66px minmax(0, 1fr);
     gap: 12px;
   }
@@ -3952,7 +3952,7 @@ body.g-dragging * {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glass.caller-desk :is(.desk-tracker-grid li, .desk-bookings li, .desk-target-list li, .desk-client-list li, .desk-client-detail),
+  .glass.caller-desk :is(.desk-tracker-grid li, .desk-bookings > li, .desk-target-list li, .desk-client-list li, .desk-client-detail),
   .glass.caller-desk :is(.desk-health-bar, .desk-target-bar) > i {
     animation: none;
   }
@@ -4030,4 +4030,342 @@ body.g-dragging * {
     transition: none;
     animation: none;
   }
+}
+
+/* ---- Show-up emails: E1–E5 strip on each upcoming call, dialogs and results ---- */
+.glass .showup-strip {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+.glass .showup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.glass .showup-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font: 600 11px/1.3 var(--font);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.glass .showup-buttons {
+  display: flex;
+  gap: 6px;
+}
+.glass .showup-buttons button {
+  min-height: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  gap: 5px;
+}
+.glass .showup-buttons .showup-start {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.glass .showup-chips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glass .showup-chip {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 8px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  line-height: 1.25;
+  cursor: default;
+}
+.glass .showup-chip b {
+  color: var(--ink-strong);
+  font: 600 12px/1.2 var(--font);
+}
+.glass .showup-chip small {
+  overflow: hidden;
+  color: var(--subtle);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.glass .showup-chip.is-sent {
+  border-color: var(--accent-line);
+}
+.glass .showup-chip.is-sent small {
+  color: var(--accent-hover);
+}
+.glass .showup-chip:is(.is-opened, .is-clicked) {
+  border-color: var(--success-line);
+  background: var(--success-bg);
+}
+.glass .showup-chip:is(.is-opened, .is-clicked) small {
+  color: var(--success);
+}
+.glass .showup-chip.is-waiting {
+  border-color: var(--warning-line);
+  background: var(--warning-bg);
+}
+.glass .showup-chip.is-waiting small {
+  color: var(--warning);
+}
+.glass .showup-chip.is-failed {
+  border-color: var(--danger-line);
+  background: var(--danger-bg);
+}
+.glass .showup-chip.is-failed small {
+  color: var(--danger);
+}
+.glass .showup-chip:is(.is-skipped, .is-quiet) {
+  border-style: dashed;
+  background: transparent;
+}
+.glass .showup-chip.is-skipped b {
+  color: var(--subtle);
+  text-decoration: line-through;
+}
+.glass .showup-missing,
+.glass .showup-off {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: var(--warning);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.glass .showup-missing svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.glass .showup-off {
+  color: var(--subtle);
+}
+
+.glass .dialog.showup-dialog.is-wide {
+  width: 860px;
+}
+.glass .showup-dialog .dialog-detail {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.glass .showup-form {
+  display: grid;
+  gap: 14px;
+}
+.glass .showup-form fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+}
+.glass .showup-form legend {
+  padding: 0 6px;
+  color: var(--ink-strong);
+  font: 600 13px/1.3 var(--font);
+}
+.glass .showup-form label {
+  margin: 8px 0;
+  font-size: 12.5px;
+}
+.glass .showup-form label em {
+  color: var(--subtle);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.45;
+}
+.glass .showup-form :is(.is-full, .showup-legend-note, .showup-group, .showup-preview-list, .showup-off) {
+  grid-column: 1 / -1;
+}
+.glass .showup-legend-note {
+  margin: 2px 0 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.glass .showup-switch {
+  margin: 6px 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--ink-strong);
+  font-size: 13px;
+}
+.glass .showup-switch small {
+  display: block;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-weight: 400;
+}
+.glass .showup-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 14px;
+  padding: 10px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.glass .showup-group h4 {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  color: var(--ink);
+  font: 600 12.5px/1.3 var(--font);
+}
+.glass .showup-group > label:has(textarea) {
+  grid-column: 1 / -1;
+}
+.glass .showup-readonly {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.glass .showup-readonly b {
+  padding: 9px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.glass .showup-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.glass .showup-presets > span {
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+.glass .showup-presets button {
+  min-height: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.glass .showup-preview-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.glass .showup-preview-list li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+.glass .showup-preview-list :is(.button, button) {
+  min-height: 0;
+  padding: 5px 12px;
+  font-size: 12px;
+  gap: 5px;
+}
+.glass .showup-preview-name {
+  color: var(--ink);
+  font-size: 12.5px;
+}
+.glass .showup-test-state {
+  grid-column: 2 / -1;
+  margin-top: -4px;
+  color: var(--subtle);
+  font-size: 11px;
+}
+
+.glass .showup-results-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.glass .showup-results table {
+  width: 100%;
+}
+.glass .showup-results .table-scroll table {
+  min-width: 0;
+}
+.glass .showup-results th:not(:first-child),
+.glass .showup-results td:not(:first-child) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.glass .showup-results td b {
+  display: block;
+  color: var(--ink-strong);
+}
+.glass .showup-results td small {
+  display: block;
+  color: var(--subtle);
+  font-size: 11px;
+}
+.glass .showup-results tr.is-current td {
+  background: var(--accent-soft);
+}
+.glass .showup-subhead {
+  margin: 20px 0 8px;
+  color: var(--ink-strong);
+  font: 600 13px/1.3 var(--font);
+}
+.glass .showup-results .desk-rate {
+  display: inline-block;
+  min-width: 48px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+  text-align: center;
+}
+.glass .showup-results .desk-rate.is-good { background: var(--success-bg); color: var(--success); }
+.glass .showup-results .desk-rate.is-warn { background: var(--warning-bg); color: var(--warning); }
+.glass .showup-results .desk-rate.is-bad { background: var(--danger-bg); color: var(--danger); }
+
+@media (max-width: 720px) {
+  .glass .showup-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .glass .showup-form fieldset,
+  .glass .showup-group {
+    grid-template-columns: 1fr;
+  }
+  .glass .showup-preview-list li {
+    grid-template-columns: 1fr auto auto;
+  }
+  .glass .showup-preview-name {
+    display: none;
+  }
+}
+.glass .showup-results td {
+  vertical-align: middle;
+}
+.glass .adm-panel.showup-results h3.showup-subhead {
+  margin: 26px 0 10px;
+}
+.glass.caller-desk .desk-bookings > li > .showup-strip {
+  grid-column: 1 / -1;
+  margin-top: 0;
 }

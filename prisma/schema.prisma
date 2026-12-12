@@ -190,6 +190,9 @@ model PlatformProspectingConfig {
   calendlyError          String?
   /// Call desk KPI targets; missing values fall back to the desk defaults.
   kpiTargets             Json                 @default("{}")
+  /// Show-up email settings (on/off, videos, proof, guarantee). The sender's App Password is kept apart, encrypted.
+  showUp                 Json                 @default("{}")
+  encryptedShowUpSender  String?
   updatedBy              String?
   updatedAt              DateTime             @updatedAt
   organization           PlatformOrganization @relation(fields: [businessId], references: [workspaceId], onDelete: Cascade)
@@ -329,6 +332,10 @@ model PlatformBooking {
   confirmedById String?
   /// Recorded with a held meeting: whether it counts as billable.
   billable      Boolean?
+  /// The invitee's own reschedule link (Calendly); show-up emails fall back to the booking page.
+  rescheduleUrl String               @default("")
+  /// Show-up email details written for this lead: asset, the gap we spotted, the E5 finding.
+  showUp        Json                 @default("{}")
   version       Int                  @default(0)
   requestId     String
   requestHash   String
@@ -337,12 +344,55 @@ model PlatformBooking {
   organization  PlatformOrganization @relation(fields: [workspaceId], references: [workspaceId], onDelete: Cascade)
   lead          PlatformLead         @relation(fields: [workspaceId, leadId], references: [workspaceId, id], onDelete: Cascade)
   call          PlatformCall?        @relation(fields: [workspaceId, callId], references: [workspaceId, id], onDelete: NoAction)
+  showUpSends   PlatformShowUpSend[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, requestId])
   @@unique([workspaceId, externalId])
   @@index([hostId, startAt, endAt])
   @@index([workspaceId, bookedById, startAt])
+}
+
+/// One email of the show-up sequence (E1 to E5) for one booked call, or a test copy.
+model PlatformShowUpSend {
+  id           String          @id @default(cuid())
+  workspaceId  String
+  bookingId    String
+  /// E1, E2, E3, E4 or E5.
+  step         String
+  /// LEAD (goes to the lead) or TEST (a copy to the team).
+  kind         String          @default("LEAD")
+  /// The call time this email was planned for. A moved call cancels it and starts a new sequence.
+  callStartAt  DateTime
+  dueAt        DateTime
+  /// After this it is skipped instead of sent late.
+  latestAt     DateTime
+  /// SCHEDULED, WAITING (details missing), SENDING, SENT, SKIPPED, CANCELED or FAILED.
+  status       String          @default("SCHEDULED")
+  reason       String?
+  toEmail      String?
+  subject      String?
+  videoVersion String?
+  rfcMessageId String?
+  /// The tracked links of the sent email, in order; clicks redirect by position.
+  links        Json            @default("[]")
+  sentAt       DateTime?
+  claimedAt    DateTime?
+  attempts     Int             @default(0)
+  opens        Int             @default(0)
+  openedAt     DateTime?
+  clickedAt    DateTime?
+  /// Click counts by link kind, e.g. {"asset": 2, "meet": 1}.
+  clicks       Json            @default("{}")
+  createdById  String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  booking      PlatformBooking @relation(fields: [workspaceId, bookingId], references: [workspaceId, id], onDelete: Cascade)
+
+  @@unique([workspaceId, id])
+  @@unique([bookingId, step, callStartAt, kind])
+  @@index([status, dueAt])
+  @@index([workspaceId, bookingId])
 }
 
 model PlatformVoiceProvider {

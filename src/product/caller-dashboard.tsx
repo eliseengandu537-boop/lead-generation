@@ -47,6 +47,7 @@ import { CallerMeeting } from "./caller-meeting";
 import { CallerToday } from "./caller-today";
 import { CallerKpis } from "./caller-kpis";
 import { CallerClients } from "./caller-clients";
+import { ShowUpDetailsDialog, ShowUpResults, ShowUpSettingsDialog } from "./caller-show-up";
 import {
   areaSuggestions,
   businessSuggestions,
@@ -125,6 +126,9 @@ export default function CallerDashboard() {
     [query, setQuery] = useState(""),
     [industry, setIndustry] = useState(""),
     [city, setCity] = useState("South Africa");
+  const [showUpDialog, setShowUpDialog] = useState<
+    { kind: "details"; booking: RecordValue } | { kind: "settings" } | null
+  >(null);
   const [dialog, setDialog] = useState<Dialog | null>(null),
     [meeting, setMeeting] = useState<{
       lead: RecordValue;
@@ -549,6 +553,14 @@ export default function CallerDashboard() {
       setError((problem as Error).message);
     }
   }
+  async function startShowUp(booking: RecordValue) {
+    setError("");
+    try {
+      await act({ action: "show-up-details", bookingId: booking.id, details: { started: true } });
+    } catch (problem) {
+      setError((problem as Error).message);
+    }
+  }
   function editTargets() {
     const targets = object(object(data.desk).targets);
     const field = (name: string, title: string, max: number) => ({
@@ -696,6 +708,7 @@ export default function CallerDashboard() {
       booking.status === "SCHEDULED" && timestamp(booking.startAt) >= Date.now(),
   ).length;
   const desk = object(data.desk);
+  const showUpSettings = object(object(data.showUp).settings);
   const deskAttention =
     rows(desk.toConfirm).filter((row) => !row.confirmedAt).length +
     rows(desk.needsOutcome).length;
@@ -1057,15 +1070,27 @@ export default function CallerDashboard() {
                     onCallbacks={openCallbacks}
                     onFindLeads={() => setTab("leads")}
                     isAdmin={Boolean(user.agencyAdmin)}
+                    showUpEnabled={Boolean(showUpSettings.enabled)}
+                    onShowUpDetails={(booking) => setShowUpDialog({ kind: "details", booking })}
+                    onShowUpStart={(booking) => void startShowUp(booking)}
+                    onShowUpSettings={() => setShowUpDialog({ kind: "settings" })}
                   />
                 )}
                 {tab === "clients" && <CallerClients />}
                 {tab === "kpis" && (
-                  <CallerKpis
-                    kpis={object(desk.kpis)}
-                    canEdit={Boolean(user.agencyAdmin)}
-                    onEdit={editTargets}
-                  />
+                  <>
+                    <CallerKpis
+                      kpis={object(desk.kpis)}
+                      canEdit={Boolean(user.agencyAdmin)}
+                      onEdit={editTargets}
+                    />
+                    <ShowUpResults
+                      stats={object(object(data.showUp).stats)}
+                      settings={showUpSettings}
+                      canEdit={Boolean(user.agencyAdmin)}
+                      onSettings={() => setShowUpDialog({ kind: "settings" })}
+                    />
+                  </>
                 )}
                 {tab === "leads" && (
                   <>
@@ -1437,6 +1462,20 @@ export default function CallerDashboard() {
         </div>
       </div>
       {dialog && <ActionDialog dialog={dialog} close={() => setDialog(null)} />}
+      {showUpDialog?.kind === "details" && (
+        <ShowUpDetailsDialog
+          booking={
+            rows(desk.toConfirm).find((row) => row.id === showUpDialog.booking.id) ?? showUpDialog.booking
+          }
+          settings={showUpSettings}
+          workspace={workspace}
+          act={act}
+          close={() => setShowUpDialog(null)}
+        />
+      )}
+      {showUpDialog?.kind === "settings" && (
+        <ShowUpSettingsDialog settings={showUpSettings} act={act} close={() => setShowUpDialog(null)} />
+      )}
       {meeting && (
         <CallerMeeting
           workspaceId={workspace}

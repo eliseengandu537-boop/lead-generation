@@ -2,6 +2,7 @@ import { workerTick } from "./platform/worker";
 import { sendIdentityEmails } from "./lib/identity";
 import { prospectingTick } from "./platform/calling/prospecting";
 import { outreachTick } from "./platform/outreach";
+import { showUpTick } from "./platform/calling/show-up/deliver";
 import { db, assertTenantDatabase } from "./lib/db";
 import { setTimeout as pause } from "node:timers/promises";
 import { setServers as setDnsServers } from "node:dns";
@@ -52,6 +53,7 @@ async function main() {
     loop("Account notifications", sendIdentityEmails),
     loop("Calling prospects", prospectingTick),
     loop("Outreach autopilot", outreachTick),
+    loop("Show-up emails", () => showUpTick()),
   ]);
   await db.$disconnect();
 }
