@@ -6,18 +6,31 @@ import nodemailer from "nodemailer";
 import { z } from "zod";
 import { controlDb } from "@/lib/db";
 import { decrypt } from "@/lib/security";
+import { HttpError } from "@/lib/auth";
+import { checkAppPassword } from "@/platform/mail/app-password";
 import { syncCalendly } from "../calendly-sync";
 import { inBusinessHours, planShowUp, type ShowUpStep } from "./schedule";
-import { missingFor, showUpDetails, showUpSettings, type ShowUpSettings, type VideoVersion } from "./content";
+import {
+  missingFor,
+  showUpDetails,
+  showUpSettings,
+  type ShowUpSettings,
+  type VideoVersion,
+} from "./content";
 import { renderShowUp, type LinkKind } from "./render";
 import { trackingToken } from "./tracking";
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-const senderSchema = z.object({ email: z.email(), appPassword: z.string().min(16).max(32) });
+const senderSchema = z.object({
+  email: z.email(),
+  appPassword: z.string().min(16).max(32),
+});
 export type ShowUpSender = z.infer<typeof senderSchema>;
 
-export function showUpSender(encrypted: string | null | undefined): ShowUpSender | null {
+export function showUpSender(
+  encrypted: string | null | undefined,
+): ShowUpSender | null {
   if (!encrypted) return null;
   try {
     const parsed = senderSchema.safeParse(JSON.parse(decrypt(encrypted)));
@@ -40,7 +53,13 @@ export function showUpOrigin() {
 async function smtpSend(
   sender: ShowUpSender,
   fromName: string,
-  message: { to: string; subject: string; html: string; text: string; messageId: string },
+  message: {
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    messageId: string;
+  },
 ) {
   const transport = nodemailer.createTransport({
     host: "smtp.gmail.com",
@@ -61,7 +80,8 @@ async function smtpSend(
       html: message.html,
       messageId: message.messageId,
     });
-    if (!info.accepted?.length || info.rejected?.length) throw new Error("Gmail did not accept the recipient");
+    if (!info.accepted?.length || info.rejected?.length)
+      throw new Error("Gmail did not accept the recipient");
   } finally {
     transport.close();
   }
@@ -71,39 +91,62 @@ const authProblem = (error: unknown) =>
     String((error as Error)?.message || error),
   );
 
-/** Checks an App Password by logging in to Gmail's SMTP server (sends nothing). */
+/**
+ * Checks an App Password by logging in to Gmail (sends nothing, reads nothing). The web host may
+ * block mail-sending ports, so when SMTP cannot be reached it signs in and out over IMAP instead.
+ */
 export async function verifyShowUpSender(sender: ShowUpSender) {
   const transport = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
     auth: { user: sender.email, pass: sender.appPassword },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
+    connectionTimeout: 7000,
+    greetingTimeout: 7000,
     socketTimeout: 15000,
   });
   try {
     await transport.verify();
     return { ok: true as const };
   } catch (error) {
-    return authProblem(error)
-      ? { ok: false as const, refused: true, reason: "Gmail refused the address and App Password" }
-      : { ok: false as const, refused: false, reason: "Gmail could not be reached from here" };
+    const refused = {
+      ok: false as const,
+      refused: true,
+      reason: "Gmail refused the address and App Password",
+    };
+    if (authProblem(error)) return refused;
+    try {
+      if ((await checkAppPassword(sender)).ok) return { ok: true as const };
+    } catch (problem) {
+      if (problem instanceof HttpError && problem.status === 400)
+        return refused;
+    }
+    return {
+      ok: false as const,
+      refused: false,
+      reason: "Gmail could not be reached from here",
+    };
   } finally {
     transport.close();
   }
 }
 
 /** The E2 version this lead gets: the configured video sent least so far. */
-async function pickVideoVersion(workspaceId: string, settings: ShowUpSettings): Promise<VideoVersion | null> {
-  const ready = (["A", "B", "C"] as const).filter((version) => settings.videos[version].url);
+async function pickVideoVersion(
+  workspaceId: string,
+  settings: ShowUpSettings,
+): Promise<VideoVersion | null> {
+  const ready = (["A", "B", "C"] as const).filter(
+    (version) => settings.videos[version].url,
+  );
   if (!ready.length) return null;
   const counts = await controlDb.platformShowUpSend.groupBy({
     by: ["videoVersion"],
     where: { workspaceId, kind: "LEAD", step: "E2", status: "SENT" },
     _count: { _all: true },
   });
-  const used = (version: string) => counts.find((row) => row.videoVersion === version)?._count._all ?? 0;
+  const used = (version: string) =>
+    counts.find((row) => row.videoVersion === version)?._count._all ?? 0;
   return [...ready].sort((a, b) => used(a) - used(b))[0];
 }
 
@@ -145,7 +188,12 @@ export async function planShowUpEmails(config: Config, now = new Date()) {
   for (const booking of bookings) {
     const started = showUpDetails(booking.showUp).started;
     if (booking.createdAt < enabledAt && !started) continue;
-    if (booking.showUpSends.some((send) => send.callStartAt.getTime() === booking.startAt.getTime())) continue;
+    if (
+      booking.showUpSends.some(
+        (send) => send.callStartAt.getTime() === booking.startAt.getTime(),
+      )
+    )
+      continue;
     // A call booked before the emails were on is planned from the moment it is started.
     const bookedAt = booking.createdAt < enabledAt ? now : booking.createdAt;
     const plan = planShowUp(booking.startAt, bookedAt, now);
@@ -167,8 +215,16 @@ export async function planShowUpEmails(config: Config, now = new Date()) {
   }
   // Calls that were cancelled, moved or already decided stop their pending emails.
   const pending = await controlDb.platformShowUpSend.findMany({
-    where: { workspaceId, kind: "LEAD", status: { in: ["SCHEDULED", "WAITING"] } },
-    select: { id: true, callStartAt: true, booking: { select: { status: true, startAt: true } } },
+    where: {
+      workspaceId,
+      kind: "LEAD",
+      status: { in: ["SCHEDULED", "WAITING"] },
+    },
+    select: {
+      id: true,
+      callStartAt: true,
+      booking: { select: { status: true, startAt: true } },
+    },
   });
   const why = (status: string) =>
     ({
@@ -193,16 +249,32 @@ export async function planShowUpEmails(config: Config, now = new Date()) {
   return planned;
 }
 
-async function setState(id: string, status: string, reason: string | null, extra: Record<string, unknown> = {}) {
-  await controlDb.platformShowUpSend.update({ where: { id }, data: { status, reason, ...extra }, select: { id: true } });
+async function setState(
+  id: string,
+  status: string,
+  reason: string | null,
+  extra: Record<string, unknown> = {},
+) {
+  await controlDb.platformShowUpSend.update({
+    where: { id },
+    data: { status, reason, ...extra },
+    select: { id: true },
+  });
 }
 
 /** Sends what is due. Tests go any time; lead emails only in business hours. */
 export async function deliverShowUpEmails(now = new Date()) {
   // A send that never finished (the computer slept or crashed) is not retried blindly.
   await controlDb.platformShowUpSend.updateMany({
-    where: { status: "SENDING", claimedAt: { lt: new Date(now.getTime() - 10 * MINUTE) } },
-    data: { status: "FAILED", reason: "Interrupted while sending. Check the Sent folder before sending it again." },
+    where: {
+      status: "SENDING",
+      claimedAt: { lt: new Date(now.getTime() - 10 * MINUTE) },
+    },
+    data: {
+      status: "FAILED",
+      reason:
+        "Interrupted while sending. Check the Sent folder before sending it again.",
+    },
   });
   const due = await controlDb.platformShowUpSend.findMany({
     where: {
@@ -214,7 +286,9 @@ export async function deliverShowUpEmails(now = new Date()) {
     take: 15,
     include: {
       booking: {
-        include: { lead: { select: { name: true, company: true, email: true } } },
+        include: {
+          lead: { select: { name: true, company: true, email: true } },
+        },
       },
     },
   });
@@ -224,7 +298,10 @@ export async function deliverShowUpEmails(now = new Date()) {
     if (!configs.has(send.workspaceId))
       configs.set(
         send.workspaceId,
-        await controlDb.platformProspectingConfig.findUnique({ where: { businessId: send.workspaceId }, select: configSelect }),
+        await controlDb.platformProspectingConfig.findUnique({
+          where: { businessId: send.workspaceId },
+          select: configSelect,
+        }),
       );
     const config = configs.get(send.workspaceId);
     if (!config) continue;
@@ -234,25 +311,52 @@ export async function deliverShowUpEmails(now = new Date()) {
     if (!test) {
       if (!settings.enabled) continue;
       if (now > send.latestAt) {
-        await setState(send.id, "SKIPPED", send.status === "WAITING" ? `Missed: ${send.reason ?? "details were not filled in"}` : "Missed its sending time");
+        await setState(
+          send.id,
+          "SKIPPED",
+          send.status === "WAITING"
+            ? `Missed: ${send.reason ?? "details were not filled in"}`
+            : "Missed its sending time",
+        );
         continue;
       }
-      if (booking.status !== "SCHEDULED" || booking.startAt.getTime() !== send.callStartAt.getTime()) continue;
+      if (
+        booking.status !== "SCHEDULED" ||
+        booking.startAt.getTime() !== send.callStartAt.getTime()
+      )
+        continue;
     }
     const step = send.step as ShowUpStep;
     const videoVersion =
-      step === "E2" ? ((send.videoVersion as VideoVersion | null) ?? (await pickVideoVersion(send.workspaceId, settings))) : null;
-    const lead = { name: booking.lead.name, company: booking.lead.company, email: booking.lead.email };
-    const missing = missingFor(step, lead, booking, settings, config.calendlyUrl, videoVersion).filter(
+      step === "E2"
+        ? ((send.videoVersion as VideoVersion | null) ??
+          (await pickVideoVersion(send.workspaceId, settings)))
+        : null;
+    const lead = {
+      name: booking.lead.name,
+      company: booking.lead.company,
+      email: booking.lead.email,
+    };
+    const missing = missingFor(
+      step,
+      lead,
+      booking,
+      settings,
+      config.calendlyUrl,
+      videoVersion,
+    ).filter(
       // A test copy shows the gaps instead of waiting for them.
       (item) => !test || item === "the sending inbox (Show-up settings)",
     );
     const sender = showUpSender(config.encryptedShowUpSender);
-    if (!sender && !missing.includes("the sending inbox (Show-up settings)")) missing.push("the sending inbox (Show-up settings)");
-    if (process.env.LIVE_EMAIL_ENABLED !== "true") missing.push("live email switched on for the sending computer");
+    if (!sender && !missing.includes("the sending inbox (Show-up settings)"))
+      missing.push("the sending inbox (Show-up settings)");
+    if (process.env.LIVE_EMAIL_ENABLED !== "true")
+      missing.push("live email switched on for the sending computer");
     if (missing.length) {
       const reason = `Waiting for ${missing.join("; ")}`.slice(0, 900);
-      if (send.status !== "WAITING" || send.reason !== reason) await setState(send.id, "WAITING", reason);
+      if (send.status !== "WAITING" || send.reason !== reason)
+        await setState(send.id, "WAITING", reason);
       continue;
     }
     const claimed = await controlDb.platformShowUpSend.updateMany({
@@ -273,7 +377,9 @@ export async function deliverShowUpEmails(now = new Date()) {
       sendAt: now,
       preview: test,
       link: (kind, url) => {
-        let index = links.findIndex((item) => item.url === url && item.kind === kind);
+        let index = links.findIndex(
+          (item) => item.url === url && item.kind === kind,
+        );
         if (index < 0) index = links.push({ kind, url }) - 1;
         return `${origin}/api/show-up/c/${trackingToken(send.id, index)}`;
       },
@@ -304,7 +410,10 @@ export async function deliverShowUpEmails(now = new Date()) {
           data: {
             workspaceId: send.workspaceId,
             kind: "SHOW_UP_EMAIL_SENT",
-            detail: `${step} sent to ${booking.lead.company}: ${subject}`.slice(0, 1000),
+            detail: `${step} sent to ${booking.lead.company}: ${subject}`.slice(
+              0,
+              1000,
+            ),
           },
         });
     } catch (error) {
@@ -313,10 +422,15 @@ export async function deliverShowUpEmails(now = new Date()) {
       const reason = refused
         ? "Gmail refused the sending inbox's App Password. Connect it again in Show-up settings."
         : `Sending failed: ${String((error as Error)?.message || error).slice(0, 300)}`;
-      await setState(send.id, tries >= 3 || test ? "FAILED" : "WAITING", reason, {
-        // Wait before trying again, so a bad password does not hammer Gmail.
-        dueAt: new Date(now.getTime() + (refused ? 30 : 5) * MINUTE),
-      });
+      await setState(
+        send.id,
+        tries >= 3 || test ? "FAILED" : "WAITING",
+        reason,
+        {
+          // Wait before trying again, so a bad password does not hammer Gmail.
+          dueAt: new Date(now.getTime() + (refused ? 30 : 5) * MINUTE),
+        },
+      );
     }
   }
   return sent;
@@ -334,7 +448,8 @@ export async function showUpTick(now = new Date()) {
     });
     for (const config of configs) {
       // Calendly bookings must reach the desk without anyone opening it, so E1 goes within minutes.
-      if (config.encryptedCalendlyToken) await syncCalendly(config.businessId).catch(() => null);
+      if (config.encryptedCalendlyToken)
+        await syncCalendly(config.businessId).catch(() => null);
       await planShowUpEmails(config, now);
     }
   }

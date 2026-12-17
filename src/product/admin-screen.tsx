@@ -398,10 +398,10 @@ export default function AdminScreen() {
   /** Your account sits on the Settings page, under the call desk. */
   function openAccount() {
     navigate("settings");
-    // The call desk above it loads first, so wait for that before scrolling down.
+    // The call desk and its emails above it load first, so wait for those before scrolling down.
     const started = Date.now();
     const timer = window.setInterval(() => {
-      const ready = document.querySelector("#call-desk .desk-settings-block, #call-desk .alert");
+      const ready = document.querySelector("#client-emails iframe, #call-desk .alert.error");
       if (!ready && Date.now() - started < 8000) return;
       window.clearInterval(timer);
       document.getElementById("account")?.scrollIntoView({ behavior: "smooth" });

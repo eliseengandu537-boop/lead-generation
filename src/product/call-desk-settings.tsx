@@ -2,14 +2,33 @@
 // Administration → Settings → Call desk: each business's Calendly connection and show-up emails,
 // saved here directly. The call desk's own settings button opens the same show-up form.
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, LoaderCircle, MailCheck, RefreshCw, Unplug } from "lucide-react";
-import { api, date, number, object, rows, text, type RecordValue } from "./data";
+import {
+  ArrowRight,
+  LoaderCircle,
+  MailCheck,
+  RefreshCw,
+  Unplug,
+} from "lucide-react";
+import {
+  api,
+  date,
+  number,
+  object,
+  rows,
+  text,
+  type RecordValue,
+} from "./data";
 import { Panel } from "./admin-ui";
 import { ShowUpSettingsDialog } from "./caller-show-up";
+import { ShowUpPreview } from "./show-up-preview";
 
 type Run = (input: RecordValue, label: string) => Promise<boolean>;
 /** What the last button did, shown in the block it belongs to. */
-type Feedback = { block: "calendly" | "show-up"; ok: boolean; message: string } | null;
+type Feedback = {
+  block: "calendly" | "show-up";
+  ok: boolean;
+  message: string;
+} | null;
 
 function CalendlyForm({
   business,
@@ -38,12 +57,22 @@ function CalendlyForm({
           tone: "is-good",
           word: "Connected",
           line: `${number(business.upcomingCalls)} call${number(business.upcomingCalls) === 1 ? "" : "s"} coming up${
-            calendly.syncedAt ? ` · last read ${date(calendly.syncedAt, true)}` : ""
+            calendly.syncedAt
+              ? ` · last read ${date(calendly.syncedAt, true)}`
+              : ""
           }`,
         }
     : calendly.url
-      ? { tone: "is-warn", word: "Token needed", line: "The booking link is saved. Add the access token so booked calls reach the desk." }
-      : { tone: "is-warn", word: "Not connected", line: "Booked calls only reach the call desk once Calendly is connected." };
+      ? {
+          tone: "is-warn",
+          word: "Token needed",
+          line: "The booking link is saved. Add the access token so booked calls reach the desk.",
+        }
+      : {
+          tone: "is-warn",
+          word: "Not connected",
+          line: "Booked calls only reach the call desk once Calendly is connected.",
+        };
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -64,7 +93,10 @@ function CalendlyForm({
   return (
     <form className="desk-settings-block" onSubmit={save}>
       <div className="desk-settings-status">
-        <span className={`desk-settings-dot ${status.tone}`} aria-hidden="true" />
+        <span
+          className={`desk-settings-dot ${status.tone}`}
+          aria-hidden="true"
+        />
         <div>
           <strong>Calendly · {status.word}</strong>
           <p>{status.line}</p>
@@ -82,7 +114,9 @@ function CalendlyForm({
               maxLength={300}
               onChange={(event) => setUrl(event.target.value)}
             />
-            <em>The event leads book. Only calls on this event come to the desk.</em>
+            <em>
+              The event leads book. Only calls on this event come to the desk.
+            </em>
           </label>
           <label>
             <span>
@@ -93,15 +127,25 @@ function CalendlyForm({
               type="password"
               value={token}
               autoComplete="off"
-              placeholder={connected ? "Connected · leave blank to keep it" : "Paste the personal access token"}
+              placeholder={
+                connected
+                  ? "Connected · leave blank to keep it"
+                  : "Paste the personal access token"
+              }
               maxLength={2000}
               onChange={(event) => setToken(event.target.value)}
             />
-            <em>Calendly → Integrations → API and webhooks → Personal access tokens → Generate new token.</em>
+            <em>
+              Calendly → Integrations → API and webhooks → Personal access
+              tokens → Generate new token.
+            </em>
           </label>
           <label>
             <span>Meeting host</span>
-            <select value={hostId} onChange={(event) => setHostId(event.target.value)}>
+            <select
+              value={hostId}
+              onChange={(event) => setHostId(event.target.value)}
+            >
               <option value="">First administrator</option>
               {hosts.map((host) => (
                 <option key={text(host.id)} value={text(host.id)}>
@@ -112,13 +156,20 @@ function CalendlyForm({
             <em>Who the booked calls belong to in Monettic.</em>
           </label>
           <label className="checkbox-label desk-settings-check">
-            <input type="checkbox" checked={notify} onChange={(event) => setNotify(event.target.checked)} />
+            <input
+              type="checkbox"
+              checked={notify}
+              onChange={(event) => setNotify(event.target.checked)}
+            />
             <span>Email administrators when a call is booked or moved</span>
           </label>
         </fieldset>
       </div>
       {feedback?.block === "calendly" && (
-        <div className={`alert ${feedback.ok ? "success" : "error"}`} role={feedback.ok ? "status" : "alert"}>
+        <div
+          className={`alert ${feedback.ok ? "success" : "error"}`}
+          role={feedback.ok ? "status" : "alert"}
+        >
           {feedback.message}
         </div>
       )}
@@ -129,21 +180,44 @@ function CalendlyForm({
               type="button"
               disabled={!!busy}
               onClick={() => {
-                if (window.confirm("Disconnect Calendly? New bookings stop coming to the desk until it is connected again."))
-                  void run({ action: "disconnect-calendly", workspaceId }, "disconnect");
+                if (
+                  window.confirm(
+                    "Disconnect Calendly? New bookings stop coming to the desk until it is connected again.",
+                  )
+                )
+                  void run(
+                    { action: "disconnect-calendly", workspaceId },
+                    "disconnect",
+                  );
               }}
             >
-              {busy === "disconnect" ? <LoaderCircle className="spin" size={15} /> : <Unplug size={15} />}
+              {busy === "disconnect" ? (
+                <LoaderCircle className="spin" size={15} />
+              ) : (
+                <Unplug size={15} />
+              )}
               Disconnect
             </button>
-            <button type="button" disabled={!!busy} onClick={() => void run({ action: "sync-calendly", workspaceId }, "sync")}>
-              {busy === "sync" ? <LoaderCircle className="spin" size={15} /> : <RefreshCw size={15} />}
+            <button
+              type="button"
+              disabled={!!busy}
+              onClick={() =>
+                void run({ action: "sync-calendly", workspaceId }, "sync")
+              }
+            >
+              {busy === "sync" ? (
+                <LoaderCircle className="spin" size={15} />
+              ) : (
+                <RefreshCw size={15} />
+              )}
               Read bookings now
             </button>
           </>
         )}
         <button type="submit" className="primary" disabled={!!busy}>
-          {busy === "calendly" ? <LoaderCircle className="spin" size={16} /> : null}
+          {busy === "calendly" ? (
+            <LoaderCircle className="spin" size={16} />
+          ) : null}
           {busy === "calendly" ? "Checking with Calendly…" : "Save Calendly"}
           <ArrowRight size={16} />
         </button>
@@ -158,11 +232,14 @@ export default function CallDeskSettings() {
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [busy, setBusy] = useState("");
+  const [saves, setSaves] = useState(0);
 
   const load = useCallback(async () => {
     const result = await api("/api/platform/admin/call-desk");
     setData(result);
-    setWorkspace((current) => current || text(rows(result.businesses)[0]?.workspaceId, ""));
+    setWorkspace(
+      (current) => current || text(rows(result.businesses)[0]?.workspaceId, ""),
+    );
     return result;
   }, []);
   useEffect(() => {
@@ -170,7 +247,8 @@ export default function CallDeskSettings() {
   }, [load]);
 
   const businesses = rows(data?.businesses);
-  const business = businesses.find((row) => row.workspaceId === workspace) ?? businesses[0];
+  const business =
+    businesses.find((row) => row.workspaceId === workspace) ?? businesses[0];
   const showUp = object(business?.showUp);
 
   const run: Run = async (input, name) => {
@@ -193,12 +271,21 @@ export default function CallDeskSettings() {
 
   async function saveShowUp(input: RecordValue) {
     setFeedback(null);
-    const result = await api(`/api/platform/${text(business?.workspaceId)}/caller`, "POST", {
-      ...input,
-      requestId: crypto.randomUUID(),
-    });
+    const result = await api(
+      `/api/platform/${text(business?.workspaceId)}/caller`,
+      "POST",
+      {
+        ...input,
+        requestId: crypto.randomUUID(),
+      },
+    );
     await load();
-    setFeedback({ block: "show-up", ok: true, message: text(result.message, "Saved.") });
+    setSaves((count) => count + 1);
+    setFeedback({
+      block: "show-up",
+      ok: true,
+      message: text(result.message, "Saved."),
+    });
     return result;
   }
 
@@ -212,12 +299,19 @@ export default function CallDeskSettings() {
         businesses.length > 1 ? (
           <label className="desk-settings-business">
             <span>Business</span>
-            <select value={text(business?.workspaceId, "")} disabled={!!busy} onChange={(event) => {
-              setFeedback(null);
-              setWorkspace(event.target.value);
-            }}>
+            <select
+              value={text(business?.workspaceId, "")}
+              disabled={!!busy}
+              onChange={(event) => {
+                setFeedback(null);
+                setWorkspace(event.target.value);
+              }}
+            >
               {businesses.map((row) => (
-                <option key={text(row.workspaceId)} value={text(row.workspaceId)}>
+                <option
+                  key={text(row.workspaceId)}
+                  value={text(row.workspaceId)}
+                >
                   {text(row.name)}
                 </option>
               ))}
@@ -233,10 +327,13 @@ export default function CallDeskSettings() {
       )}
       {!data && !error && (
         <p className="muted">
-          <LoaderCircle className="spin" size={15} /> Loading the call desk settings…
+          <LoaderCircle className="spin" size={15} /> Loading the call desk
+          settings…
         </p>
       )}
-      {data && !business && <p className="muted">No active business yet. Add a client first.</p>}
+      {data && !business && (
+        <p className="muted">No active business yet. Add a client first.</p>
+      )}
       {business && (
         <>
           <CalendlyForm
@@ -254,7 +351,9 @@ export default function CallDeskSettings() {
                 aria-hidden="true"
               />
               <div>
-                <strong>Show-up emails · {showUp.enabled ? "On" : "Off"}</strong>
+                <strong>
+                  Show-up emails · {showUp.enabled ? "On" : "Off"}
+                </strong>
                 <p>
                   {showUp.senderConnected
                     ? `Sending from ${text(showUp.senderEmail)}.`
@@ -269,22 +368,46 @@ export default function CallDeskSettings() {
               settings={showUp}
               act={saveShowUp}
               close={() => undefined}
-              notice={feedback?.block === "show-up" && feedback.ok ? feedback.message : ""}
-              failure={feedback?.block === "show-up" && !feedback.ok ? feedback.message : ""}
+              notice={
+                feedback?.block === "show-up" && feedback.ok
+                  ? feedback.message
+                  : ""
+              }
+              failure={
+                feedback?.block === "show-up" && !feedback.ok
+                  ? feedback.message
+                  : ""
+              }
               actions={
                 showUp.senderConnected ? (
                   <button
                     type="button"
                     disabled={!!busy}
-                    onClick={() => void run({ action: "check-sender", workspaceId: text(business.workspaceId) }, "sender")}
+                    onClick={() =>
+                      void run(
+                        {
+                          action: "check-sender",
+                          workspaceId: text(business.workspaceId),
+                        },
+                        "sender",
+                      )
+                    }
                   >
-                    {busy === "sender" ? <LoaderCircle className="spin" size={15} /> : <MailCheck size={15} />}
+                    {busy === "sender" ? (
+                      <LoaderCircle className="spin" size={15} />
+                    ) : (
+                      <MailCheck size={15} />
+                    )}
                     Check inbox connection
                   </button>
                 ) : undefined
               }
             />
           </div>
+          <ShowUpPreview
+            workspaceId={text(business.workspaceId)}
+            saved={String(saves)}
+          />
         </>
       )}
     </Panel>

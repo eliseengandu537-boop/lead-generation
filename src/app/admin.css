@@ -1525,6 +1525,94 @@
   border: 0;
   cursor: pointer;
 }
+.adm-v2 .desk-emails-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.adm-v2 .desk-emails-head strong {
+  color: var(--ink-strong);
+  font-size: 14.5px;
+}
+.adm-v2 .desk-emails-head p {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.adm-v2 .desk-emails-size,
+.adm-v2 .desk-emails-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adm-v2 .desk-emails-size button,
+.adm-v2 .desk-emails-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+}
+.adm-v2 .desk-emails-size button[aria-pressed="true"],
+.adm-v2 .desk-emails-tabs button[aria-pressed="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ink-strong);
+}
+.adm-v2 .desk-emails-meta {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+}
+.adm-v2 .desk-emails-meta > div {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 10px;
+}
+.adm-v2 .desk-emails-meta dt {
+  color: var(--subtle);
+}
+.adm-v2 .desk-emails-meta dd {
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.adm-v2 .desk-emails-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.adm-v2 .desk-emails-frame {
+  overflow: hidden;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #061722;
+}
+.adm-v2 .desk-emails-frame.is-phone {
+  width: min(100%, 392px);
+  margin-inline: auto;
+  border-radius: 26px;
+}
+.adm-v2 .desk-emails-frame iframe {
+  display: block;
+  width: 100%;
+  height: min(820px, 80vh);
+  border: 0;
+}
+@media (max-width: 720px) {
+  .adm-v2 .desk-emails-tabs button span {
+    display: none;
+  }
+  .adm-v2 .desk-emails-tabs button {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+}
 .adm-v2 .adm-settings-subhead {
   margin: 8px 0 4px;
   color: var(--ink-strong);
