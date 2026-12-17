@@ -172,7 +172,7 @@ export function CallerToday({
       <p className="desk-note is-warn">
         <CalendarDays size={14} aria-hidden="true" />
         {isAdmin
-          ? "Calls booked in Calendly can't show here until Calendly is connected: Administration → Call centre → Automatic leads → Calendly access token."
+          ? "Calls booked in Calendly can't show here until Calendly is connected: Administration → Settings → Call desk → Calendly."
           : "Calls booked in Calendly show here once your administrator connects Calendly to Monettic."}
       </p>
     ) : calendly.connected && calendly.error ? (

@@ -53,6 +53,8 @@ import { TrendChart } from "./charts";
 import { ClientLoginDialog } from "./client-login-dialog";
 import AssistantScreen from "./assistant-screen";
 import CallCentre from "./call-centre";
+import CallDeskSettings from "./call-desk-settings";
+import AccountSettings from "./account-settings";
 import SalesPipeline from "./sales-pipeline";
 import ContentLibrary from "./content-library";
 import { AdminBookingBell } from "./admin-booking-bell";
@@ -187,7 +189,7 @@ const navigation: {
     label: "Settings",
     title: "Settings",
     icon: Settings2,
-    detail: "Platform connections and controls.",
+    detail: "Call desk, Calendly, show-up emails and platform connections.",
     menu: false,
   },
 ];
@@ -392,6 +394,18 @@ export default function AdminScreen() {
     setNotice(text(result.message, "Platform settings updated."));
     setRevision((value) => value + 1);
     return result;
+  }
+  /** Your account sits on the Settings page, under the call desk. */
+  function openAccount() {
+    navigate("settings");
+    // The call desk above it loads first, so wait for that before scrolling down.
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const ready = document.querySelector("#call-desk .desk-settings-block, #call-desk .alert");
+      if (!ready && Date.now() - started < 8000) return;
+      window.clearInterval(timer);
+      document.getElementById("account")?.scrollIntoView({ behavior: "smooth" });
+    }, 100);
   }
   function navigate(id: string, sub?: string) {
     const next = sectionFrom(id) ?? "overview";
@@ -1943,29 +1957,41 @@ export default function AdminScreen() {
   }
 
   function renderSettings() {
+    const inboxes = { label: "Sending accounts", go: () => navigate("outreach", "accounts") };
     return (
       <>
+        <CallDeskSettings />
+        <AccountSettings />
+        <h2 className="adm-settings-subhead">Server connections</h2>
+        <p className="adm-settings-note">
+          These keys live on the server, so they are set by whoever hosts Monettic, not on this page. Each shows
+          whether it is set; the button opens where it is used.
+        </p>
         <div className="adm-config-grid">
           {[
             {
               key: "google",
               name: "Google sign-in",
               detail: "Lets a client connect their own Gmail or Google Workspace inbox.",
+              open: inboxes,
             },
             {
               key: "microsoft",
               name: "Microsoft 365 sign-in",
               detail: "Lets a client connect their own Outlook or Microsoft 365 inbox.",
+              open: inboxes,
             },
             {
               key: "liveEmail",
               name: "Live email sending",
               detail: "Server permission for real sending. Each client inbox is switched on separately.",
+              open: inboxes,
             },
             {
               key: "n8n",
               name: "n8n automation",
               detail: "The workflow engine that runs research and sending jobs.",
+              open: { label: "Automation runs", go: () => navigate("lead-generation") },
             },
             {
               key: "encryption",
@@ -1983,6 +2009,12 @@ export default function AdminScreen() {
               <div>
                 <h3>{item.name}</h3>
                 <p>{item.detail}</p>
+                {item.open && (
+                  <button type="button" className="adm-config-open" onClick={item.open.go}>
+                    {item.open.label}
+                    <ChevronRight size={14} />
+                  </button>
+                )}
               </div>
               <Badge value={configuration[item.key] ? "CONFIGURED" : "NOT_CONFIGURED"} />
             </article>
@@ -2000,16 +2032,7 @@ export default function AdminScreen() {
               Plans and billing
               <ChevronRight size={15} />
             </button>
-            <Link href="/account" className="button">
-              <ShieldCheck size={17} />
-              Your account
-              <ChevronRight size={15} />
-            </Link>
           </div>
-          <p className="table-caption">
-            Provider keys live on the server. This page shows whether each one is
-            set, not whether the provider is working right now.
-          </p>
         </Panel>
       </>
     );
@@ -2062,9 +2085,9 @@ export default function AdminScreen() {
           >
             <RefreshCw size={17} className={loading ? "spin" : ""} />
           </button>
-          <span className="g-avatar" title="Platform administrator">
+          <button type="button" className="g-avatar" aria-label="Your account" title="Your account" onClick={openAccount}>
             A
-          </span>
+          </button>
         </div>
       </header>
       <div className="g-body">
@@ -2083,7 +2106,7 @@ export default function AdminScreen() {
             ))}
           <RailButton label="Client workspace" icon={<ArrowLeft size={18} />} href="/?client=1" />
           <span className="g-rail-divider" aria-hidden="true" />
-          <RailButton label="Your account" icon={<ShieldCheck size={18} />} href="/account" />
+          <RailButton label="Your account" icon={<ShieldCheck size={18} />} onClick={openAccount} />
           <RailButton
             label="Settings"
             icon={<Settings2 size={18} />}

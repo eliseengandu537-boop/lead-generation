@@ -57,11 +57,13 @@ export async function showUpAction(workspaceId: string, user: User, raw: unknown
   if (action === "show-up-settings") {
     if (!user.agencyAdmin) throw new HttpError(403, "Only an administrator can change the show-up emails.");
     const input = settingsInput.parse(raw);
-    const config = await controlDb.platformProspectingConfig.findUnique({
+    // A business with no desk settings yet gets them here, with automatic prospecting left off.
+    const config = await controlDb.platformProspectingConfig.upsert({
       where: { businessId: workspaceId },
+      create: { businessId: workspaceId, updatedBy: user.id },
+      update: {},
       select: { showUp: true, encryptedShowUpSender: true },
     });
-    if (!config) throw new HttpError(404, "Set up this call desk first.");
     let encryptedShowUpSender = config.encryptedShowUpSender;
     let note = "";
     const stored = (config.showUp && typeof config.showUp === "object" ? config.showUp : {}) as Record<string, unknown>;

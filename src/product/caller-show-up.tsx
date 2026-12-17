@@ -1,7 +1,7 @@
 "use client";
 // Show-up emails on the call desk: each upcoming call's E1–E5 strip, the per-call details the
 // caller writes, the administrator's settings and the results per email and per video version.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -140,6 +140,9 @@ function Modal({
   submitLabel: string;
   onSubmit: () => Promise<void>;
   wide?: boolean;
+  /** Only shown by the inline layout. */
+  actions?: ReactNode;
+  notice?: string;
   children: ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
@@ -211,6 +214,64 @@ function Modal({
         </form>
       </div>
     </div>
+  );
+}
+
+/** On the Settings page the email content folds away, so the inbox, the switch and Save sit together. */
+function FoldOut({ children }: { children?: ReactNode }) {
+  return (
+    <details className="showup-more">
+      <summary>
+        <strong>What the emails say</strong>
+        <span>Host, E2 videos, proof, questions and the guarantee</span>
+      </summary>
+      <div className="showup-form">{children}</div>
+    </details>
+  );
+}
+
+/** The same form laid out on a page (Administration → Settings) instead of in a dialog. */
+function InlineForm({
+  busy,
+  error,
+  submitLabel,
+  onSubmit,
+  actions,
+  notice,
+  children,
+}: Parameters<typeof Modal>[0]) {
+  return (
+    <form
+      className="showup-inline"
+      onInvalidCapture={(event) => {
+        // A wrong value inside the closed fold-out would stop the save without a word: open it.
+        (event.target as HTMLElement).closest("details")?.setAttribute("open", "");
+      }}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        void onSubmit();
+      }}
+    >
+      <div className="showup-form">{children}</div>
+      {error && (
+        <div className="alert error" role="alert">
+          {error}
+        </div>
+      )}
+      {notice && !error && (
+        <div className="alert success" role="status">
+          {notice}
+        </div>
+      )}
+      <div className="showup-inline-actions">
+        {actions}
+        <button type="submit" className="primary" disabled={busy}>
+          {busy ? <LoaderCircle className="spin" size={16} /> : null}
+          {busy ? "Saving…" : submitLabel}
+          <ArrowRight size={16} />
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -563,16 +624,28 @@ type Video = { url: string; thumbnailUrl: string; minutes: number | string };
 type Client = { name: string; industry: string; did: string; result: string; url: string; logoUrl: string };
 const blankClient: Client = { name: "", industry: "", did: "", result: "", url: "", logoUrl: "" };
 
-/** The administrator's settings: the sending inbox, the switch, videos, proof and the guarantee. */
+/** The administrator's settings: the sending inbox, the switch, videos, proof and the guarantee.
+ * `inline` lays it out on the Settings page, with `actions` beside the save button. */
 export function ShowUpSettingsDialog({
   settings,
   act,
   close,
+  inline,
+  actions,
+  notice = "",
+  failure = "",
 }: {
   settings: RecordValue;
   act: (input: RecordValue) => Promise<unknown>;
   close: () => void;
+  inline?: boolean;
+  actions?: ReactNode;
+  /** What another button beside Save just did; replaces an older error from saving. */
+  notice?: string;
+  failure?: string;
 }) {
+  const Shell = inline ? InlineForm : Modal;
+  const Content = inline ? FoldOut : Fragment;
   const videos = object(settings.videos);
   const options = object(settings.options);
   const [enabled, setEnabled] = useState(Boolean(settings.enabled));
@@ -619,6 +692,9 @@ export function ShowUpSettingsDialog({
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (notice || failure) setError("");
+  }, [notice, failure]);
   const savedEmail = text(settings.senderEmail, "");
   const connected = Boolean(settings.senderConnected);
 
@@ -659,6 +735,7 @@ export function ShowUpSettingsDialog({
           questions: questions.map((item) => ({ q: item.q.trim(), a: item.a.trim() })).filter((item) => item.q && item.a),
         },
       });
+      setSender((saved) => ({ ...saved, appPassword: "" }));
       close();
     } catch (problem) {
       setError((problem as Error).message);
@@ -677,15 +754,17 @@ export function ShowUpSettingsDialog({
     text(rows(options.videoVersions).find((item) => item.value === version)?.title, `Version ${version}`);
 
   return (
-    <Modal
+    <Shell
       title="Show-up email settings"
       eyebrow="ADMINISTRATOR"
       detail="Five emails before every discovery call, from booking to 3 hours before. Lead emails go out 07:30 to 18:00 South African time; test copies go any time."
       close={close}
       busy={busy}
-      error={error}
-      submitLabel="Save settings"
+      error={error || failure}
+      submitLabel={inline ? "Save show-up emails" : "Save settings"}
       onSubmit={save}
+      actions={actions}
+      notice={notice}
       wide
     >
       <fieldset>
@@ -746,6 +825,7 @@ export function ShowUpSettingsDialog({
         />
       </fieldset>
 
+      <Content>
       <fieldset>
         <legend>Who they meet (E3)</legend>
         <Input label="Host full name" value={basics.hostName} onChange={(value) => setBasics((c) => ({ ...c, hostName: value }))} max={80} />
@@ -853,7 +933,8 @@ export function ShowUpSettingsDialog({
         <Input label="The guarantee in one line" value={guarantee.line} onChange={(value) => setGuarantee((c) => ({ ...c, line: value }))} max={200} />
         <Area label="The terms" value={guarantee.terms} onChange={(value) => setGuarantee((c) => ({ ...c, terms: value }))} max={900} rows={4} />
       </fieldset>
-    </Modal>
+      </Content>
+    </Shell>
   );
 }
 
